@@ -1,0 +1,66 @@
+# ═══════════════════════════════════════════════════════════
+#  SPORTS-MAX SENA — Docker Compose
+#  Uso:  docker compose up --build
+#  Base de datos: SQLite (volumen "sportmax_data"). MySQL queda comentado abajo.
+# ═══════════════════════════════════════════════════════════
+services:
+
+  web:
+    build: .
+    container_name: sportmax_web
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - DEBUG=${DEBUG:-False}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      # SQLite persistente (dentro del volumen /data)
+      - SQLITE_PATH=/data/db.sqlite3
+      # Fuerza SQLite dentro del contenedor aunque el .env tenga datos de MySQL
+      - DB_NAME=
+      - DB_USER=
+    volumes:
+      - sportmax_data:/data
+      - sportmax_media:/app/media
+      - sportmax_logs:/app/logs
+    # --- MySQL: descomentar junto con el servicio "db" de abajo ---
+    # depends_on:
+    #   db:
+    #     condition: service_healthy
+
+  # ─────────────────────────────────────────────────────────
+  #  MySQL (COMENTADO). Para usarlo:
+  #   1. Descomenta este servicio, "depends_on" y el volumen "sportmax_mysql".
+  #   2. En "web > environment" reemplaza DB_NAME= y DB_USER= por:
+  #        - DB_ENGINE=django.db.backends.mysql
+  #        - DB_NAME=bd_sportmax
+  #        - DB_USER=sportmax
+  #        - DB_PASSWORD=cambia_esta_clave
+  #        - DB_HOST=db
+  #        - DB_PORT=3306
+  # ─────────────────────────────────────────────────────────
+  # db:
+  #   image: mysql:8.0
+  #   container_name: sportmax_mysql
+  #   restart: unless-stopped
+  #   environment:
+  #     MYSQL_DATABASE: bd_sportmax
+  #     MYSQL_USER: sportmax
+  #     MYSQL_PASSWORD: cambia_esta_clave
+  #     MYSQL_ROOT_PASSWORD: cambia_esta_clave_root
+  #   command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+  #   volumes:
+  #     - sportmax_mysql:/var/lib/mysql
+  #   healthcheck:
+  #     test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 10
+
+volumes:
+  sportmax_data:
+  sportmax_media:
+  sportmax_logs:
+  # sportmax_mysql:
