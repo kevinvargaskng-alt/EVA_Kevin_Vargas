@@ -1,0 +1,486 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es-CO" class="acc-claro" data-theme="light" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <script>
+    (function () {
+        try {
+            var saved = localStorage.getItem('theme');
+            var acc = JSON.parse(localStorage.getItem('sena_acc_prefs') || '{}');
+            var accThemes = ['acc-azul-noche', 'acc-sepia', 'acc-alto-contraste', 'acc-daltonismo'];
+            var isDark = (saved === 'dark') || Boolean(acc && acc.theme && accThemes.indexOf(acc.theme) !== -1);
+            var root = document.documentElement;
+            if (isDark) {
+                root.classList.remove('acc-claro');
+                if (acc && acc.theme && accThemes.indexOf(acc.theme) !== -1) root.classList.add(acc.theme);
+                root.setAttribute('data-theme', 'dark');
+                root.setAttribute('data-bs-theme', 'dark');
+            } else {
+                root.classList.add('acc-claro');
+                root.setAttribute('data-theme', 'light');
+                root.setAttribute('data-bs-theme', 'light');
+            }
+        } catch (e) {}
+    })();
+    </script>
+    
+    <!-- ── SEO Básico y Metadatos Dinámicos ───────────────────── -->
+    <title>{% block title %}Sports-Max — Sistema de Gestión Deportiva SENA{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}Plataforma oficial de gestión deportiva del SENA Centro Minero: reservas de gimnasio, torneos inter-fichas, inventario deportivo y hábitos saludables.{% endblock %}">
+    <meta name="author" content="SENA — Centro Minero Regional Boyacá">
+    <meta name="robots" content="{% block meta_robots %}index, follow{% endblock %}">
+    <link rel="canonical" href="{% block canonical_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
+
+    <!-- ── Open Graph / Facebook / WhatsApp ──────────────────── -->
+    <meta property="og:site_name" content="Sports-Max SENA">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}{{ block.super }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Sistema integral de gestión deportiva, torneos y bienestar para aprendices e instructores del SENA Centro Minero.{% endblock %}">
+    <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/logo_sports_max.png' %}{% endblock %}">
+    <meta property="og:locale" content="es_CO">
+
+    <!-- ── Twitter Cards ──────────────────────────────────────── -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{% block twitter_title %}{{ block.super }}{% endblock %}">
+    <meta name="twitter:description" content="{% block twitter_description %}Sistema integral de gestión deportiva, torneos y bienestar del SENA Centro Minero.{% endblock %}">
+    <meta name="twitter:image" content="{% block twitter_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/logo_sports_max.png' %}{% endblock %}">
+
+    <!-- ── PWA & Identidad de Marca ──────────────────────────── -->
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/logo_sports_max.png' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/logo_sports_max.png' %}">
+    <meta name="theme-color" content="#39A900">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Sports-Max">
+
+    <!-- ── CSS & Frameworks (100% Locales - Sin dependencias externas) ────── -->
+    <!-- Bootstrap 5 (Local) -->
+    <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+
+    <!-- Font Awesome 6 (Local) -->
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+    
+    <!-- Estilos principales -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261126c">
+
+    <!-- ── Schema.org JSON-LD (Estructurado) ─────────────────── -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SportsActivityLocation",
+      "name": "Sports-Max — SENA Centro Minero",
+      "description": "Sistema de gestión deportiva, gimnasio y torneos inter-fichas del Servicio Nacional de Aprendizaje SENA.",
+      "url": "{{ request.scheme }}://{{ request.get_host }}",
+      "logo": "{{ request.scheme }}://{{ request.get_host }}{% static 'img/logo_sports_max.png' %}",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Vereda Morcá, Km 7 Vía Sogamoso - Monguí",
+        "addressLocality": "Sogamoso",
+        "addressRegion": "Boyacá",
+        "addressCountry": "CO"
+      },
+      "openingHours": "Mo-Fr 07:00-16:00",
+      "telephone": "+57 (608) 7700000"
+    }
+    </script>
+    
+    <!-- ── Medición y Analítica (Consent Mode v2) ─────────────── -->
+    {% include "partials/analytics.html" %}
+
+    <style>
+    /* Variables globales de Tema (Light / Dark) en raíz */
+    :root,
+    html[data-theme="dark"] {
+        --sena-primary: #39A900;
+        --sena-secondary: #007832;
+        --sena-accent: #FF6B00;
+        --smax-bg: #0B0E14;
+        --smax-surface: #0F172A;
+        --smax-surface-2: #1E293B;
+        --smax-border: rgba(148, 163, 184, 0.2);
+        --smax-heading: #F8FAFC;
+        --smax-text: #CBD5E1;
+        --smax-muted: #94A3B8;
+    }
+    html[data-theme="light"],
+    html.acc-claro,
+    body.light-theme {
+        --sena-primary: #39A900;
+        --sena-secondary: #007832;
+        --sena-accent: #FF6B00;
+        --smax-bg: #F8FAFC;
+        --smax-surface: #FFFFFF;
+        --smax-surface-2: #F1F5F9;
+        --smax-border: #E2E8F0;
+        --smax-heading: #1E293B;
+        --smax-text: #334155;
+        --smax-muted: #64748B;
+    }
+
+    /* Tooltips Accesibles Sports-Max (Alto Contraste SENA en Modo Claro y Oscuro) */
+    .tooltip {
+        --bs-tooltip-max-width: 280px;
+        --bs-tooltip-opacity: 1;
+        z-index: 10950 !important;
+    }
+    .tooltip .tooltip-inner {
+        background-color: #0F172A !important;
+        color: #F8FAFC !important;
+        border: 1px solid rgba(57, 169, 0, 0.45) !important;
+        border-radius: 8px !important;
+        padding: 7px 12px !important;
+        font-size: 0.8rem !important;
+        font-weight: 500 !important;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+        max-width: min(280px, 88vw) !important;
+        line-height: 1.4 !important;
+        text-align: center !important;
+        overflow-wrap: break-word !important;
+        word-wrap: break-word !important;
+        white-space: normal !important;
+    }
+    .tooltip.bs-tooltip-top .tooltip-arrow::before,
+    .tooltip.bs-tooltip-auto[data-popper-placement^="top"] .tooltip-arrow::before { border-top-color: #0F172A !important; }
+    .tooltip.bs-tooltip-bottom .tooltip-arrow::before,
+    .tooltip.bs-tooltip-auto[data-popper-placement^="bottom"] .tooltip-arrow::before { border-bottom-color: #0F172A !important; }
+    .tooltip.bs-tooltip-start .tooltip-arrow::before,
+    .tooltip.bs-tooltip-auto[data-popper-placement^="left"] .tooltip-arrow::before { border-left-color: #0F172A !important; }
+    .tooltip.bs-tooltip-end .tooltip-arrow::before,
+    .tooltip.bs-tooltip-auto[data-popper-placement^="right"] .tooltip-arrow::before { border-right-color: #0F172A !important; }
+
+    html[data-theme="light"] .tooltip .tooltip-inner,
+    html.acc-claro .tooltip .tooltip-inner,
+    body.light-theme .tooltip .tooltip-inner {
+        background-color: #1E293B !important;
+        color: #FFFFFF !important;
+        border: 1px solid #39A900 !important;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22) !important;
+    }
+    html[data-theme="light"] .tooltip.bs-tooltip-top .tooltip-arrow::before,
+    html.acc-claro .tooltip.bs-tooltip-top .tooltip-arrow::before,
+    body.light-theme .tooltip.bs-tooltip-top .tooltip-arrow::before,
+    html[data-theme="light"] .tooltip.bs-tooltip-auto[data-popper-placement^="top"] .tooltip-arrow::before,
+    html.acc-claro .tooltip.bs-tooltip-auto[data-popper-placement^="top"] .tooltip-arrow::before,
+    body.light-theme .tooltip.bs-tooltip-auto[data-popper-placement^="top"] .tooltip-arrow::before { border-top-color: #1E293B !important; }
+
+    html[data-theme="light"] .tooltip.bs-tooltip-bottom .tooltip-arrow::before,
+    html.acc-claro .tooltip.bs-tooltip-bottom .tooltip-arrow::before,
+    body.light-theme .tooltip.bs-tooltip-bottom .tooltip-arrow::before,
+    html[data-theme="light"] .tooltip.bs-tooltip-auto[data-popper-placement^="bottom"] .tooltip-arrow::before,
+    html.acc-claro .tooltip.bs-tooltip-auto[data-popper-placement^="bottom"] .tooltip-arrow::before,
+    body.light-theme .tooltip.bs-tooltip-auto[data-popper-placement^="bottom"] .tooltip-arrow::before { border-bottom-color: #1E293B !important; }
+
+    html[data-theme="light"] .tooltip.bs-tooltip-start .tooltip-arrow::before,
+    html.acc-claro .tooltip.bs-tooltip-start .tooltip-arrow::before,
+    body.light-theme .tooltip.bs-tooltip-start .tooltip-arrow::before,
+    html[data-theme="light"] .tooltip.bs-tooltip-auto[data-popper-placement^="left"] .tooltip-arrow::before,
+    html.acc-claro .tooltip.bs-tooltip-auto[data-popper-placement^="left"] .tooltip-arrow::before,
+    body.light-theme .tooltip.bs-tooltip-auto[data-popper-placement^="left"] .tooltip-arrow::before { border-left-color: #1E293B !important; }
+
+    html[data-theme="light"] .tooltip.bs-tooltip-end .tooltip-arrow::before,
+    html.acc-claro .tooltip.bs-tooltip-end .tooltip-arrow::before,
+    body.light-theme .tooltip.bs-tooltip-end .tooltip-arrow::before,
+    html[data-theme="light"] .tooltip.bs-tooltip-auto[data-popper-placement^="right"] .tooltip-arrow::before,
+    html.acc-claro .tooltip.bs-tooltip-auto[data-popper-placement^="right"] .tooltip-arrow::before,
+    body.light-theme .tooltip.bs-tooltip-auto[data-popper-placement^="right"] .tooltip-arrow::before { border-right-color: #1E293B !important; }
+
+    /* Toast temporal de cambio de tema (se oculta automáticamente en 3s) */
+    #smaxThemeToast {
+        position: fixed;
+        top: 76px;
+        right: 20px;
+        z-index: 10800;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        background: #0F172A;
+        color: #F8FAFC;
+        border: 1px solid rgba(57, 169, 0, 0.55);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        opacity: 0;
+        transform: translateY(-10px);
+        pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #smaxThemeToast.show {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    html[data-theme="light"] #smaxThemeToast,
+    body.light-theme #smaxThemeToast,
+    html.acc-claro #smaxThemeToast {
+        background: #007832;
+        color: #FFFFFF;
+        border: 1px solid #39A900;
+        box-shadow: 0 10px 24px rgba(0, 120, 50, 0.28);
+    }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <script>
+    (function () {
+        var root = document.documentElement;
+        var isLight = root.getAttribute('data-theme') !== 'dark';
+        document.body.classList.toggle('light-theme', isLight);
+        document.body.setAttribute('data-theme', isLight ? 'light' : 'dark');
+    })();
+    </script>
+
+    <!-- ── Enlace Accesible de Salto al Contenido Principal (Skip Link) ── -->
+    <a href="#main-content" class="skip-to-content visually-hidden-focusable py-2 px-3 bg-success text-white fw-bold position-absolute top-0 start-0 z-index-top" style="z-index: 1100;">
+        Saltar al contenido principal
+    </a>
+
+    <!-- Header -->
+    {% include "partials/header.html" %}
+
+    <!-- Contenido principal -->
+    <main id="main-content" class="flex-grow-1" role="main" tabindex="-1">
+        <!-- Notificaciones Globales -->
+        {% include "partials/messages.html" %}
+        
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    {% include "partials/footer.html" %}
+
+    <!-- Banner de Cookies y Consentimiento -->
+    {% include "partials/cookie_banner.html" %}
+
+    <!-- Botón de Accesibilidad -->
+    {% include "partials/accesibilidad.html" %}
+
+    <!-- Botón de Ayuda Flotante (PDF Manual) -->
+    {% include "partials/boton_ayuda.html" %}
+
+    <!-- Diálogos Personalizados (reemplazo de alert/confirm nativos) -->
+    {% include "partials/custom_dialog.html" %}
+
+
+    <!-- Asistente IA Tux -->
+    {% include "partials/asistente_ia.html" %}
+
+    <!-- Flechas flotantes: subir / bajar -->
+    {% include "partials/scroll_flechas.html" %}
+
+    <!-- Corrección de contraste en modo claro (debe cargarse al final) -->
+    <link rel="stylesheet" href="{% static 'css/modo_claro_auto.css' %}?v=20261126c">
+    <link rel="stylesheet" href="{% static 'css/modo_claro_contraste.css' %}?v=20261210b">
+
+    {% if user.is_authenticated %}
+        {% include "partials/sugerencias_modal.html" %}
+        {% include "partials/notificaciones_modal.html" %}
+    {% endif %}
+
+    <!-- Scripts (Local) -->
+    <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/cookie_consent.js' %}"></script>
+    <script src="{% static 'js/sportsmax_validators.js' %}"></script>
+    
+    <script>
+    // Theme toggle logic (persisted in localStorage & synchronized with Accesibilidad)
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const ACC_THEMES = ['acc-azul-noche', 'acc-sepia', 'acc-alto-contraste', 'acc-daltonismo'];
+    let smaxThemeToastTimer = null;
+
+    window.showThemeChangeToast = function(message, iconClass) {
+        let toast = document.getElementById('smaxThemeToast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'smaxThemeToast';
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+            document.body.appendChild(toast);
+        }
+        toast.innerHTML = '<i class="' + (iconClass || 'fas fa-palette') + '"></i><span>' + message + '</span>';
+        // Reiniciar transición si ya estaba visible
+        toast.classList.remove('show');
+        void toast.offsetWidth;
+        toast.classList.add('show');
+
+        if (smaxThemeToastTimer) clearTimeout(smaxThemeToastTimer);
+        smaxThemeToastTimer = setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    };
+
+    window.applySportsMaxTheme = function(isLight) {
+        const mode = isLight ? 'light' : 'dark';
+        const iconClass = isLight ? 'fas fa-moon' : 'fas fa-sun';
+        if (isLight) {
+            ACC_THEMES.forEach(c => document.documentElement.classList.remove(c));
+            document.body.classList.add('light-theme');
+            document.documentElement.classList.add('acc-claro');
+        } else {
+            document.body.classList.remove('light-theme');
+            document.documentElement.classList.remove('acc-claro');
+        }
+        document.documentElement.setAttribute('data-theme', mode);
+        document.documentElement.setAttribute('data-bs-theme', mode);
+        document.body.setAttribute('data-theme', mode);
+        if (themeIcon) themeIcon.className = iconClass;
+        document.querySelectorAll('.smax-theme-sync-icon').forEach(el => {
+            el.className = iconClass + ' smax-theme-sync-icon';
+        });
+    };
+
+    window.toggleSportsMaxTheme = function(triggerBtn) {
+        const isLight = !document.body.classList.contains('light-theme');
+        ACC_THEMES.forEach(c => document.documentElement.classList.remove(c));
+        try {
+            const accParsed = JSON.parse(localStorage.getItem('sena_acc_prefs') || '{}');
+            if (accParsed && accParsed.theme) {
+                accParsed.theme = '';
+                localStorage.setItem('sena_acc_prefs', JSON.stringify(accParsed));
+            }
+        } catch (e) {}
+
+        window.applySportsMaxTheme(isLight);
+        localStorage.setItem('theme', isLight ? 'light' : 'dark');
+        window.dispatchEvent(new CustomEvent('sportsmax:theme-changed', { detail: { isLight, theme: isLight ? 'light' : 'dark' } }));
+
+        if (triggerBtn) {
+            if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+                const tip = bootstrap.Tooltip.getInstance(triggerBtn);
+                if (tip) tip.hide();
+            }
+            triggerBtn.blur();
+        }
+
+        window.showThemeChangeToast(
+            isLight ? 'Modo Claro Institucional SENA activado' : 'Modo Oscuro activado',
+            isLight ? 'fas fa-sun' : 'fas fa-moon'
+        );
+    };
+
+    // Check initial theme from localStorage (Modo Claro Institucional SENA predeterminado)
+    const savedTheme = localStorage.getItem('theme');
+    let hasAccColorTheme = false;
+    try {
+        const accParsed = JSON.parse(localStorage.getItem('sena_acc_prefs') || '{}');
+        hasAccColorTheme = Boolean(accParsed && accParsed.theme && ACC_THEMES.includes(accParsed.theme));
+    } catch (e) {}
+
+    if (hasAccColorTheme) {
+        window.applySportsMaxTheme(false);
+    } else if (savedTheme === 'dark') {
+        window.applySportsMaxTheme(false);
+    } else {
+        window.applySportsMaxTheme(true);
+    }
+
+    if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', () => window.toggleSportsMaxTheme(themeToggleBtn));
+    }
+    document.addEventListener('click', (ev) => {
+        const syncBtn = ev.target.closest('[data-smax-theme-toggle]');
+        if (syncBtn && syncBtn !== themeToggleBtn) {
+            window.toggleSportsMaxTheme(syncBtn);
+        }
+    });
+    </script>
+    
+    <script>
+    // Enforce min attribute on date inputs globally
+    document.addEventListener('DOMContentLoaded', () => {
+        const todayStr = new Date().toLocaleDateString('en-CA');
+        document.querySelectorAll('input[type="date"]').forEach(input => {
+            if (input.name !== 'fecha_adquisicion' && input.id !== 'inputFechaAdquisicion') {
+                input.min = todayStr;
+            }
+        });
+    });
+
+    // Detección de Red Global
+    document.addEventListener('DOMContentLoaded', () => {
+        const networkAlert = document.getElementById('networkAlert');
+        if (!networkAlert) return;
+        const textEl = document.getElementById('networkAlertText');
+        const iconEl = document.getElementById('networkAlertIcon');
+
+        function updateNetworkStatus() {
+            if (!navigator.onLine) {
+                networkAlert.style.opacity = '1';
+                networkAlert.style.transform = 'translateY(0)';
+                networkAlert.style.background = '#dc3545';
+                iconEl.className = 'fas fa-wifi-slash me-2';
+                textEl.textContent = 'Se perdió la conexión a internet';
+            } else {
+                if (networkAlert.style.opacity === '1') {
+                    networkAlert.style.background = '#198754';
+                    iconEl.className = 'fas fa-wifi me-2';
+                    textEl.textContent = 'Vuelves a estar en línea';
+                    
+                    setTimeout(() => {
+                        networkAlert.style.opacity = '0';
+                        networkAlert.style.transform = 'translateY(-10px)';
+                    }, 4000);
+                }
+            }
+        }
+
+        window.addEventListener('online', updateNetworkStatus);
+        window.addEventListener('offline', updateNetworkStatus);
+
+        // Registro de Service Worker para soporte Offline 100% local
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register("{% static 'js/sw.js' %}").catch(() => {});
+        }
+    });
+
+    // Validación Global Estricta de Formularios (Longitud y Restricciones)
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"]').forEach(input => {
+            if (!input.hasAttribute('maxlength') && !input.readOnly && !input.disabled) {
+                input.setAttribute('maxlength', '254');
+            }
+        });
+        document.querySelectorAll('textarea').forEach(textarea => {
+            if (!textarea.hasAttribute('maxlength') && !textarea.readOnly && !textarea.disabled) {
+                textarea.setAttribute('maxlength', '3000');
+            }
+        });
+
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', (e) => {
+                if (!form.checkValidity()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    form.reportValidity();
+                }
+            });
+        });
+
+        // Inicialización Global Accesible de Tooltips (Bootstrap 5, sin duplicados ni desbordamientos)
+        if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+            const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+            tooltipTriggerList.forEach(triggerEl => {
+                const tooltipText = triggerEl.getAttribute('data-bs-title') || triggerEl.getAttribute('title');
+                if (tooltipText && !triggerEl.getAttribute('aria-label') && triggerEl.tagName === 'BUTTON') {
+                    triggerEl.setAttribute('aria-label', tooltipText);
+                }
+                bootstrap.Tooltip.getOrCreateInstance(triggerEl, {
+                    trigger: 'hover focus',
+                    boundary: 'viewport'
+                });
+            });
+        }
+    });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
