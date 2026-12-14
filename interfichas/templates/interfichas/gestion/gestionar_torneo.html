@@ -1,0 +1,1971 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Gestionar — {{ torneo.nombre_torneo }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<style>
+/* ═══════════════════════════════════════════
+   GESTIÓN DE TORNEO
+   ═══════════════════════════════════════════ */
+.torneo-hero {
+    background: linear-gradient(135deg, #0D1B2A 0%, #1A237E 60%, #0277BD 100%);
+    border-radius: 16px; padding: 2rem 2.5rem;
+    position: relative; overflow: hidden; margin-bottom: 2rem;
+}
+.torneo-hero::before {
+    content: '\f091'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
+    position: absolute; right: -20px; top: -20px;
+    font-size: 10rem; opacity: 0.05; color: #fff;
+}
+.torneo-hero-stat-card {
+    background: rgba(13, 27, 42, 0.65);
+    border: 1px solid rgba(88, 166, 255, 0.3);
+    backdrop-filter: blur(12px);
+    border-radius: 14px;
+    padding: 1rem 1.4rem;
+    min-width: 145px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    align-self: center;
+}
+.btn-hero-reporte {
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #34d399;
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 5px 14px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.btn-hero-reporte:hover {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: #10b981;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.45);
+    transform: translateY(-1px);
+}
+.grupo-card {
+    background: #0d1117; border: 1px solid #21262d;
+    border-radius: 14px; overflow: hidden; margin-bottom: 1.5rem; transition: border-color 0.3s;
+}
+.grupo-card:hover { border-color: #58a6ff; }
+.grupo-header {
+    background: linear-gradient(90deg, #1A237E, #0277BD);
+    padding: 0.75rem 1.25rem; display: flex; align-items: center; gap: 0.75rem;
+}
+.grupo-badge {
+    width: 42px; height: 42px; background: rgba(255,255,255,0.15);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; font-weight: 900; color: #fff;
+}
+.tabla-posiciones { width: 100%; font-size: 0.82rem; border-collapse: collapse; }
+.tabla-posiciones-wrap { overflow-x: auto; }
+.ayuda-juego-limpio { color: #aeb9c8; }
+.tabla-posiciones thead th {
+    background: rgba(255,255,255,0.04); color: #58a6ff; font-size: 0.72rem;
+    font-weight: 800; letter-spacing: 0.8px; padding: 8px 12px;
+    text-transform: uppercase; border-bottom: 1px solid #21262d;
+}
+.tabla-posiciones tbody tr { border-bottom: 1px solid #161b22; transition: background 0.2s; }
+.tabla-posiciones tbody tr:hover { background: rgba(88,166,255,0.05); }
+.tabla-posiciones tbody td { padding: 8px 12px; color: rgba(255,255,255,0.8); }
+.tabla-posiciones .clasificado-1 td:first-child { border-left: 3px solid #f0c040; }
+.tabla-posiciones .clasificado-2 td:first-child { border-left: 3px solid #58a6ff; }
+.reclasificacion-card {
+    background: linear-gradient(145deg, #111a2a, #0d1422);
+    border: 1px solid #34445d !important;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .22);
+}
+.reclasificacion-card .card-header {
+    background: linear-gradient(100deg, rgba(20, 184, 166, .13), rgba(59, 130, 246, .12));
+    border-bottom: 1px solid #34445d !important;
+    padding: 1rem 1.25rem;
+}
+.tabla-reclasificacion { --bs-table-bg: transparent; --bs-table-color: #e6edf7; --bs-table-hover-bg: #1a2940; --bs-table-hover-color: #fff; }
+.tabla-reclasificacion thead th {
+    color: #a9bdd8; background: #18253a; border-color: #34445d;
+    font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; white-space: nowrap;
+}
+.tabla-reclasificacion tbody td { border-color: #26364d; vertical-align: middle; }
+.tabla-reclasificacion tbody tr > * {
+    background-color: #fff !important;
+    color: #1e293b !important;
+    border-color: #dbe3ec !important;
+}
+.tabla-reclasificacion .puesto-chip {
+    display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem;
+    border-radius: 50%; color: #c9f5ef; background: #123d3b; font-weight: 800;
+}
+.tabla-reclasificacion tr.es-tercero td { background: rgba(20, 184, 166, .055); }
+html[data-theme="light"] .reclasificacion-card,
+html.acc-claro .reclasificacion-card,
+body.light-theme .reclasificacion-card { background: #fff; border-color: #cbd5e1 !important; }
+html[data-theme="light"] .reclasificacion-card .card-header,
+html.acc-claro .reclasificacion-card .card-header,
+body.light-theme .reclasificacion-card .card-header { background: #f1f5f9; border-color: #cbd5e1 !important; }
+html[data-theme="light"] .tabla-reclasificacion,
+html.acc-claro .tabla-reclasificacion,
+body.light-theme .tabla-reclasificacion { --bs-table-color: #1e293b; --bs-table-hover-bg: #eaf2f8; --bs-table-hover-color: #0f172a; }
+html[data-theme="light"] .tabla-reclasificacion thead th,
+html.acc-claro .tabla-reclasificacion thead th,
+body.light-theme .tabla-reclasificacion thead th { color: #334155; background: #e8eef5; border-color: #cbd5e1; }
+html[data-theme="light"] .tabla-reclasificacion tbody td,
+html.acc-claro .tabla-reclasificacion tbody td,
+body.light-theme .tabla-reclasificacion tbody td { border-color: #dbe3ec; }
+html[data-theme="light"] .tabla-reclasificacion .text-white,
+html.acc-claro .tabla-reclasificacion .text-white,
+body.light-theme .tabla-reclasificacion .text-white { color: #1e293b !important; }
+
+.partido-item {
+    background: #161b22; border: 1px solid #21262d; border-radius: 10px;
+    padding: 0.85rem 1rem; margin-bottom: 0.6rem;
+    display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+}
+.partido-item.partido-eliminatoria { min-height: 78px; }
+.partido-marcador {
+    min-width: 104px; min-height: 44px; padding: 3px 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; border-radius: 10px; background: rgba(148, 163, 184, .12);
+    border: 1px solid rgba(148, 163, 184, .2); flex-shrink: 0;
+}
+.partido-marcador .resultado-display { min-width: 0; display: block; line-height: 1.1; font-size: 1.25rem; }
+.partido-penales {
+    display: inline-block; padding: 1px 8px; border-radius: 999px;
+    background: rgba(249, 115, 22, .12); color: #c2410c;
+    font-size: .72rem; font-weight: 800; line-height: 1.25; white-space: nowrap;
+}
+.partido-item.jugado { border-color: #238636; }
+.partido-item.pendiente { border-color: #30363d; }
+.equipo-nombre { font-weight: 700; color: #e6edf3; font-size: 0.88rem; min-width: 120px; }
+.vs-badge {
+    font-size: 0.7rem; font-weight: 900; color: #8b949e; letter-spacing: 1px;
+    padding: 2px 8px; background: rgba(255,255,255,0.06); border-radius: 4px;
+}
+.resultado-display { font-size: 1.1rem; font-weight: 900; color: #f0c040; min-width: 60px; text-align: center; }
+.resultado-pts     { color: #79c0ff; }
+.resultado-sets    { color: #f0c040; }
+.parciales-sets    { font-size: 0.65rem; color: #8b949e; display: block; margin-top: 2px; }
+
+.fase-section { margin-bottom: 2rem; }
+.fase-title {
+    font-size: 1rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 1.5px; padding: 0.5rem 1rem; border-radius: 8px;
+    margin-bottom: 1rem; display: inline-flex; align-items: center; gap: 0.5rem;
+}
+.fase-cuartos  { background: rgba(2,119,189,0.2);  color: #58a6ff; border: 1px solid #0277BD; }
+.fase-semifinal{ background: rgba(240,192,64,0.15); color: #f0c040; border: 1px solid #f0c040; }
+.fase-final    { background: rgba(238,75,43,0.15);  color: #ff6b6b; border: 1px solid #ff6b6b; }
+
+.btn-action-primary {
+    background: linear-gradient(135deg, #1A237E, #0277BD); border: none; color: #fff;
+    font-weight: 700; padding: 0.6rem 1.4rem; border-radius: 8px;
+    transition: all 0.25s; text-transform: uppercase; letter-spacing: 0.5px; font-size: 0.82rem;
+}
+.btn-action-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(2,119,189,0.4); color: #fff; }
+.btn-action-primary:disabled { opacity: 0.45; transform: none; box-shadow: none; cursor: not-allowed; }
+.btn-action-warning {
+    background: linear-gradient(135deg, #e65100, #f0c040); border: none; color: #0D0D0D;
+    font-weight: 700; padding: 0.6rem 1.4rem; border-radius: 8px;
+    transition: all 0.25s; font-size: 0.82rem;
+}
+.btn-action-warning:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(240,192,64,0.4); color: #0D0D0D; }
+
+.modal-resultado .modal-content {
+    background: #0d1117; border: 1px solid #30363d; border-radius: 16px;
+}
+.score-input {
+    background: #161b22 !important; border: 2px solid #30363d !important;
+    color: #fff !important; border-radius: 10px !important;
+    font-size: 2rem !important; font-weight: 900 !important;
+    text-align: center !important; width: 80px !important; height: 80px !important;
+}
+.score-input:focus { border-color: #58a6ff !important; box-shadow: 0 0 0 3px rgba(88,166,255,0.2) !important; }
+.set-input {
+    background: #161b22; border: 1px solid #30363d; color: #fff;
+    border-radius: 8px; width: 70px; text-align: center; padding: 6px;
+}
+.set-input:focus { border-color: #58a6ff; outline: none; }
+
+.estado-panel { background: #0d1117; border: 1px solid #21262d; border-radius: 12px; padding: 1.25rem; margin-bottom: 2rem; }
+.fase-indicator {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.4rem 1rem; border-radius: 20px; font-size: 0.82rem;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.fase-indicator.inscripcion  { background: rgba(139,148,158,0.2); color: #8b949e; }
+.fase-indicator.grupos       { background: rgba(2,119,189,0.2);   color: #58a6ff; }
+.fase-indicator.cuartos, .fase-indicator.cuartos_activos   { background: rgba(88,166,255,0.2);  color: #79c0ff; }
+.fase-indicator.semifinal, .fase-indicator.semifinal_activos { background: rgba(240,192,64,0.2); color: #f0c040; }
+.fase-indicator.final, .fase-indicator.final_activa         { background: rgba(255,107,107,0.2); color: #ff6b6b; }
+.fase-indicator.terminado    { background: rgba(35,134,54,0.2);   color: #3fb950; }
+
+.ganador-card {
+    background: linear-gradient(135deg, #1a2e0a, #0d4a1a);
+    border: 2px solid #3fb950; border-radius: 16px; padding: 2rem; text-align: center;
+}
+
+/* ── Configurador de grupos ── */
+.cfg-box {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 1.25rem;
+}
+.cfg-box .form-select {
+    background: #0d1117 !important;
+    border: 1px solid #30363d !important;
+    color: #e6edf3 !important;
+    border-radius: 8px !important;
+}
+.cfg-box .form-select:focus {
+    border-color: #58a6ff !important;
+    box-shadow: 0 0 0 3px rgba(88,166,255,0.15) !important;
+}
+.cfg-feedback-ok  { color: #3fb950; }
+.cfg-feedback-err { color: #f85149; }
+
+/* Tarjeta de equipo con ficha */
+.equipo-card-item { transition: border-color 0.25s; }
+.equipo-card-item:hover { border-color: #58a6ff !important; }
+.equipo-ficha-badge {
+    font-size: 0.68rem;
+    color: #8b949e;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid #30363d;
+    border-radius: 5px;
+    padding: 1px 6px;
+    letter-spacing: 0.3px;
+}
+
+@media (max-width: 768px) {
+    .torneo-hero { padding: 1.25rem; }
+    .equipo-nombre { min-width: 90px; font-size: 0.8rem; }
+    .partido-item { gap: 0.5rem; }
+}
+
+/* Estilos personalizados para pestañas (Tabs) */
+.nav-tabs .nav-link {
+    color: #8b949e !important;
+    border: none !important;
+    border-bottom: 3px solid transparent !important;
+    transition: all 0.2s ease-in-out;
+    background: transparent !important;
+}
+.nav-tabs .nav-link.active {
+    color: #58a6ff !important;
+    border-bottom: 3px solid #58a6ff !important;
+}
+.nav-tabs .nav-link:hover {
+    color: #e6edf3 !important;
+    border-bottom: 3px solid rgba(88,166,255,0.4) !important;
+}
+
+/* Separador de fecha en lista de partidos */
+.fecha-divider {
+    display: flex; align-items: center; gap: 0.75rem;
+    margin: 1rem 0 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: linear-gradient(90deg, rgba(88,166,255,0.12) 0%, transparent 100%);
+    border-left: 3px solid #58a6ff;
+    border-radius: 0 6px 6px 0;
+}
+.fecha-divider .fecha-dia {
+    font-size: 0.95rem; font-weight: 800;
+    color: #58a6ff; text-transform: capitalize;
+}
+.fecha-divider .fecha-num {
+    font-size: 0.78rem; color: #8b949e;
+    text-transform: capitalize;
+}
+.fecha-divider-sin-fecha {
+    display: flex; align-items: center; gap: 0.5rem;
+    margin: 0.75rem 0 0.4rem;
+    color: #8b949e; font-size: 0.78rem; font-style: italic;
+}
+
+/* ── MODO CLARO INSTITUCIONAL SENA — GESTIONAR TORNEO ── */
+html.acc-claro .torneo-hero,
+body.light-theme .torneo-hero {
+    background: linear-gradient(135deg, #007832 0%, #39A900 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 12px 28px rgba(0, 120, 50, 0.22) !important;
+}
+html.acc-claro .torneo-hero h2,
+html.acc-claro .torneo-hero .text-white,
+body.light-theme .torneo-hero h2,
+body.light-theme .torneo-hero .text-white {
+    color: #FFFFFF !important;
+}
+html.acc-claro .torneo-hero p,
+html.acc-claro .torneo-hero .text-white-50,
+body.light-theme .torneo-hero p,
+body.light-theme .torneo-hero .text-white-50 {
+    color: rgba(255, 255, 255, 0.9) !important;
+}
+html.acc-claro .torneo-hero .text-success,
+html.acc-claro .torneo-hero .text-info,
+html.acc-claro .torneo-hero .text-warning,
+body.light-theme .torneo-hero .text-success,
+body.light-theme .torneo-hero .text-info,
+body.light-theme .torneo-hero .text-warning {
+    color: #FEF08A !important;
+}
+html.acc-claro .torneo-hero-stat-card,
+body.light-theme .torneo-hero-stat-card {
+    background: rgba(255, 255, 255, 0.96) !important;
+    border: 1px solid rgba(255, 255, 255, 0.9) !important;
+    color: #1E293B !important;
+}
+html.acc-claro .torneo-hero-stat-card .text-white-50,
+body.light-theme .torneo-hero-stat-card .text-white-50 {
+    color: #475569 !important;
+}
+html.acc-claro .torneo-hero-stat-card .text-info,
+body.light-theme .torneo-hero-stat-card .text-info {
+    color: #007832 !important;
+}
+html.acc-claro .btn-hero-reporte,
+body.light-theme .btn-hero-reporte {
+    background: #007832 !important;
+    border-color: #007832 !important;
+    color: #FFFFFF !important;
+}
+html.acc-claro .btn-hero-reporte:hover,
+body.light-theme .btn-hero-reporte:hover {
+    background: #39A900 !important;
+    border-color: #39A900 !important;
+}
+html.acc-claro .grupo-card,
+html.acc-claro .estado-panel,
+html.acc-claro .cfg-box,
+html.acc-claro .partido-item,
+html.acc-claro .modal-resultado .modal-content,
+body.light-theme .grupo-card,
+body.light-theme .estado-panel,
+body.light-theme .cfg-box,
+body.light-theme .partido-item,
+body.light-theme .modal-resultado .modal-content {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #1E293B !important;
+    box-shadow: 0 4px 14px rgba(30, 41, 59, 0.06) !important;
+}
+html.acc-claro .partido-item.jugado,
+body.light-theme .partido-item.jugado {
+    border-color: #39A900 !important;
+}
+html.acc-claro .grupo-header,
+body.light-theme .grupo-header {
+    background: linear-gradient(90deg, #007832, #39A900) !important;
+    color: #FFFFFF !important;
+}
+html.acc-claro .grupo-header *,
+body.light-theme .grupo-header * {
+    color: #FFFFFF !important;
+}
+html.acc-claro .tabla-posiciones thead th,
+body.light-theme .tabla-posiciones thead th {
+    background: #F1F8EC !important;
+    color: #007832 !important;
+    border-bottom: 2px solid #39A900 !important;
+}
+html.acc-claro .tabla-posiciones tbody tr,
+body.light-theme .tabla-posiciones tbody tr {
+    border-bottom: 1px solid #E2E8F0 !important;
+}
+html.acc-claro .tabla-posiciones tbody td,
+body.light-theme .tabla-posiciones tbody td {
+    color: #1E293B !important;
+}
+html.acc-claro .ayuda-juego-limpio,
+body.light-theme .ayuda-juego-limpio {
+    color: #475569 !important;
+}
+html.acc-claro .equipo-nombre,
+body.light-theme .equipo-nombre {
+    color: #1E293B !important;
+}
+html.acc-claro .vs-badge,
+body.light-theme .vs-badge {
+    background: #F1F5F9 !important;
+    color: #475569 !important;
+}
+html.acc-claro .resultado-display,
+html.acc-claro .resultado-sets,
+body.light-theme .resultado-display,
+body.light-theme .resultado-sets {
+    color: #C25100 !important;
+}
+html.acc-claro .resultado-pts,
+body.light-theme .resultado-pts {
+    color: #007832 !important;
+}
+html.acc-claro .equipo-ficha-badge,
+body.light-theme .equipo-ficha-badge {
+    background: #F1F5F9 !important;
+    border-color: #CBD5E1 !important;
+    color: #334155 !important;
+}
+html.acc-claro .nav-tabs .nav-link,
+body.light-theme .nav-tabs .nav-link {
+    color: #475569 !important;
+}
+html.acc-claro .nav-tabs .nav-link.active,
+body.light-theme .nav-tabs .nav-link.active {
+    color: #007832 !important;
+    border-bottom: 3px solid #39A900 !important;
+}
+html.acc-claro .nav-tabs .nav-link:hover,
+body.light-theme .nav-tabs .nav-link:hover {
+    color: #007832 !important;
+}
+html.acc-claro .fecha-divider,
+body.light-theme .fecha-divider {
+    background: linear-gradient(90deg, rgba(57, 169, 0, 0.14) 0%, transparent 100%) !important;
+    border-left-color: #39A900 !important;
+}
+html.acc-claro .fecha-divider .fecha-dia,
+body.light-theme .fecha-divider .fecha-dia {
+    color: #007832 !important;
+}
+html.acc-claro .fecha-divider .fecha-num,
+html.acc-claro .fecha-divider-sin-fecha,
+body.light-theme .fecha-divider .fecha-num,
+body.light-theme .fecha-divider-sin-fecha {
+    color: #475569 !important;
+}
+html.acc-claro .score-input,
+html.acc-claro .set-input,
+html.acc-claro .cfg-box .form-select,
+body.light-theme .score-input,
+body.light-theme .set-input,
+body.light-theme .cfg-box .form-select {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #1E293B !important;
+}
+html.acc-claro .fase-indicator,
+body.light-theme .fase-indicator {
+    background: rgba(255, 255, 255, 0.2) !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.4) !important;
+}
+html.acc-claro .fase-cuartos,
+body.light-theme .fase-cuartos {
+    background: rgba(2, 132, 199, 0.12) !important;
+    color: #0369A1 !important;
+    border-color: #0284C7 !important;
+}
+html.acc-claro .fase-semifinal,
+body.light-theme .fase-semifinal {
+    background: rgba(255, 107, 0, 0.12) !important;
+    color: #C25100 !important;
+    border-color: #FF6B00 !important;
+}
+html.acc-claro .fase-final,
+body.light-theme .fase-final {
+    background: rgba(220, 38, 38, 0.12) !important;
+    color: #B91C1C !important;
+    border-color: #DC2626 !important;
+}
+html.acc-claro .part-u-13:hover,
+body.light-theme .part-u-13:hover {
+    background: #F1F8EC !important;
+}
+.part-u-13:hover {
+    background: #1c2230;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- BREADCRUMB -->
+    <nav class="mb-3">
+        <a href="{% url 'interfichas' %}" class="text-white-50 text-decoration-none small">
+            <i class="fas fa-arrow-left me-1"></i> Volver a Torneos
+        </a>
+    </nav>
+
+    <!-- HERO -->
+    <div class="torneo-hero">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-3">
+            <div>
+                <h2 class="text-white fw-bold mb-1 torneo-u-1">
+                    <i class="fas fa-trophy text-warning me-2"></i>{{ torneo.nombre_torneo }}
+                </h2>
+                <p class="text-white-50 mb-2 small">
+                    <i class="fas fa-running me-1"></i>{{ torneo.disciplina }}
+                    &nbsp;·&nbsp;
+                    <i class="fas fa-map-marker-alt me-1"></i>{{ torneo.lugar }}
+                    &nbsp;·&nbsp;
+                    <i class="fas fa-calendar me-1"></i>{{ torneo.fecha_torneo_fichas|date:"d/m/Y" }}
+                    &nbsp;·&nbsp;
+                    {% if tipo_marcador == 'sets' %}
+                        <i class="fas fa-table-tennis me-1 text-info"></i><span class="text-info">Sets</span>
+                    {% elif tipo_marcador == 'puntos' %}
+                        <i class="fas fa-basketball-ball me-1 text-warning"></i><span class="text-warning">Puntos</span>
+                    {% else %}
+                        <i class="fas fa-futbol me-1 text-success"></i><span class="text-success">Goles</span>
+                    {% endif %}
+                </p>
+                <span class="fase-indicator {{ fase_actual }}">
+                    {% if fase_actual == 'inscripcion' %}<i class="fas fa-pen me-1"></i>Inscripciones abiertas
+                    {% elif fase_actual == 'grupos' %}<i class="fas fa-layer-group me-1"></i>Fase de grupos
+                    {% elif fase_actual == 'cuartos' or fase_actual == 'cuartos_activos' %}<i class="fas fa-sitemap me-1"></i>Reclasificación
+                    {% elif fase_actual == 'semifinal' or fase_actual == 'semifinal_activos' %}<i class="fas fa-bolt me-1"></i>Tercera fase
+                    {% elif fase_actual == 'final' or fase_actual == 'final_activa' %}<i class="fas fa-star me-1"></i>Finales
+                    {% elif fase_actual == 'terminado' %}<i class="fas fa-check-circle me-1"></i>Torneo finalizado
+                    {% endif %}
+                </span>
+            </div>
+            <div class="torneo-hero-stat-card text-center d-flex flex-column align-items-center justify-content-center">
+                <div class="text-white-50 small mb-1 text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.72rem;">Equipos inscritos</div>
+                <div class="display-5 fw-bold text-info my-1 lh-1">{{ num_equipos }}</div>
+                <a href="{% url 'reporte_torneo' torneo_id=torneo.codigo_torneo_fichas %}"
+                   class="btn btn-sm btn-hero-reporte mt-2" target="_blank" title="Ver reporte general del torneo">
+                    <i class="fas fa-file-alt"></i> Reporte
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         NAVEGACIÓN POR PESTAÑAS
+         ══════════════════════════════════════════ -->
+    <ul class="nav nav-tabs mb-4 border-bottom border-secondary" id="torneoTabs" role="tablist torneo-u-2">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold px-4 py-2" id="tab-equipos" data-bs-toggle="tab" data-bs-target="#pane-equipos" type="button" role="tab">
+                <i class="fas fa-users me-2"></i>Equipos
+                <span class="badge bg-success ms-2 small">{{ num_equipos }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold px-4 py-2" id="tab-grupos" data-bs-toggle="tab" data-bs-target="#pane-grupos" type="button" role="tab">
+                <i class="fas fa-layer-group me-2"></i>Grupos
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold px-4 py-2" id="tab-partidos" data-bs-toggle="tab" data-bs-target="#pane-partidos" type="button" role="tab">
+                <i class="fas fa-futbol me-2"></i>Partidos
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="torneoTabsContent">
+
+        <!-- ══ PESTAÑA 1: EQUIPOS ══ -->
+        <div class="tab-pane fade show active" id="pane-equipos" role="tabpanel">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                <div>
+                    <h5 class="fw-bold mb-0 text-white"><i class="fas fa-users text-success me-2"></i>Equipos Participantes</h5>
+                    <small class="text-white-50">Listado tabular de equipos inscritos, fichas, estado y acciones de gestión.</small>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="input-group input-group-sm" style="max-width: 260px;">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" id="buscarEquipoTorneo" class="form-control" placeholder="Filtrar equipo, capitán o ficha..." oninput="filtrarTablaEquiposTorneo(this.value)">
+                    </div>
+                    <form method="POST" action="{% url 'asignar_paises_torneo' torneo_id=torneo.codigo_torneo_fichas %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-warning btn-sm fw-bold"
+                                data-confirm="¿Asignar nombres de países automáticamente? Se asignarán según el orden de la lista. Los nombres actuales serán reemplazados." data-confirm-title="Asignar Países" data-confirm-icon="warning" data-confirm-text="Asignar">
+                            <i class="fas fa-flag me-2"></i>Asignar Nombres de Países
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {% if equipos_total %}
+            <div class="table-responsive rounded-3 border border-secondary border-opacity-25">
+                <table class="table table-dark table-hover align-middle mb-0" id="tablaEquiposTorneo">
+                    <thead>
+                        <tr>
+                            <th class="ps-3">#</th>
+                            <th>Equipo</th>
+                            <th>Capitán</th>
+                            <th>Ficha</th>
+                            <th>Programa</th>
+                            <th>Estado</th>
+                            <th class="text-center pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eq in equipos_total %}
+                        <tr class="fila-equipo-gestion" data-busqueda="{{ eq.nombre_equipo|lower }} {{ eq.capitan|lower }} {{ eq.ficha }} {{ eq.programa|lower }}">
+                            <td class="ps-3 fw-bold small text-white-50">{{ forloop.counter }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if eq.escudo %}
+                                        <img src="{{ eq.escudo.url }}" alt="Escudo de {{ eq.nombre_equipo }}" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover;">
+                                    {% else %}
+                                        <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success bg-opacity-25 text-success" style="width: 30px; height: 30px;">
+                                            <i class="fas fa-shield-alt small"></i>
+                                        </span>
+                                    {% endif %}
+                                    <span class="fw-bold text-white">{{ eq.nombre_equipo }}</span>
+                                </div>
+                            </td>
+                            <td class="small">
+                                <i class="fas fa-crown text-warning me-1"></i>{{ eq.capitan }}
+                            </td>
+                            <td>
+                                <span class="equipo-ficha-badge">
+                                    <i class="fas fa-id-card me-1"></i>{{ eq.ficha }}
+                                </span>
+                            </td>
+                            <td class="small text-white-50">{{ eq.programa|truncatechars:42 }}</td>
+                            <td>
+                                {% if torneo.ha_iniciado or eq.edicion_bloqueada %}
+                                    <span class="badge bg-warning text-dark">En competencia</span>
+                                {% else %}
+                                    <span class="badge bg-success">{{ eq.estado|default:"Inscrito" }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center pe-3">
+                                {% if torneo.ha_iniciado or eq.edicion_bloqueada %}
+                                <span class="badge bg-secondary py-2 px-3" title="Edición bloqueada: El torneo ya ha iniciado o está en curso">
+                                    <i class="fas fa-lock me-1"></i> Bloqueado
+                                </span>
+                                {% else %}
+                                <div class="d-inline-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-info fw-bold"
+                                            onclick="abrirEditarEquipo('{{ eq.pk }}', '{{ eq.nombre_equipo|escapejs }}', '{{ eq.capitan|escapejs }}', '{{ eq.ficha|escapejs }}', '{{ eq.programa|escapejs }}')">
+                                        <i class="fas fa-edit me-1"></i>Editar
+                                    </button>
+                                    <form method="POST" action="{% url 'eliminar_equipo' equipo_id=eq.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger fw-bold"
+                                                data-confirm="¿Seguro que deseas eliminar a {{ eq.nombre_equipo }}? Se eliminarán sus partidos asociados."
+                                                data-confirm-title="Eliminar Equipo"
+                                                data-confirm-icon="danger"
+                                                data-confirm-text="Eliminar">
+                                            <i class="fas fa-trash-alt me-1"></i>Eliminar
+                                        </button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-white-50">
+                <i class="fas fa-users fa-3x mb-3 opacity-30"></i>
+                <h6 class="text-white-50">No hay equipos inscritos aún</h6>
+                <p class="small mb-0">Los equipos aparecerán aquí cuando se registren.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- ══ PESTAÑA 2: GRUPOS ══ -->
+        <div class="tab-pane fade" id="pane-grupos" role="tabpanel">
+
+            {% if not grupos_con_tabla %}
+            <!-- ══════════════════════════════════════
+                 GENERAR GRUPOS (primer sorteo)
+                 ══════════════════════════════════════ -->
+            <div class="estado-panel py-4">
+                <div class="text-center mb-4">
+                    <i class="fas fa-layer-group fa-3x text-white-50 mb-3"></i>
+                    <h5 class="text-white fw-bold mb-2">Generar Grupos del Torneo</h5>
+                    <p class="text-white-50 small mb-0">
+                        {{ num_equipos }} equipo(s) inscritos. Configura los grupos antes de generarlos.
+                    </p>
+                </div>
+
+                {% if num_equipos >= 4 %}
+
+                <!-- ── CONFIGURADOR ─────────────────────────── -->
+                <div class="row justify-content-center mb-4">
+                    <div class="col-12 col-md-8 col-lg-6">
+                        <div class="cfg-box">
+                            <p class="text-white-50 small fw-bold text-uppercase mb-3 torneo-u-12">
+                                <i class="fas fa-sliders-h text-info me-1"></i>Configuración de grupos
+                            </p>
+                            <div class="row g-3 align-items-end">
+                                <div class="col-6">
+                                    <label class="form-label small text-white-50 fw-bold text-uppercase mb-1 torneo-u-13">
+                                        <i class="fas fa-layer-group text-info me-1"></i>Nº de Grupos
+                                    </label>
+                                    <select id="cfg-num-grupos" class="form-select" onchange="actualizarConfiguracion()">
+                                        {% for n in num_grupos_opciones %}
+                                        <option value="{{ n }}"{% if n == 2 %} selected{% endif %}>{{ n }} grupo{{ n|pluralize }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-white-50 fw-bold text-uppercase mb-1 torneo-u-14">
+                                        <i class="fas fa-users text-success me-1"></i>Equipos por Grupo
+                                    </label>
+                                    <select id="cfg-eq-por-grupo" class="form-select" onchange="actualizarConfiguracion()">
+                                        <option value="2">2 equipos</option>
+                                        <option value="3">3 equipos</option>
+                                        <option value="4" selected>4 equipos</option>
+                                        <option value="5">5 equipos</option>
+                                        <option value="6">6 equipos</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="cfg-feedback" class="mt-3 text-center small torneo-u-15"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── TABS MÉTODO ──────────────────────────── -->
+                <ul class="nav nav-pills justify-content-center mb-4 gap-2" id="metodoGrupoTabs">
+                    <li class="nav-item">
+                        <button class="nav-link active fw-bold px-4" id="tab-sorteo-auto"
+                                data-bs-toggle="pill" data-bs-target="#pane-sorteo-auto" type="button">
+                            <i class="fas fa-random me-2"></i>Sorteo Automático
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link fw-bold px-4" id="tab-sorteo-manual"
+                                data-bs-toggle="pill" data-bs-target="#pane-sorteo-manual" type="button">
+                            <i class="fas fa-hand-paper me-2"></i>Asignación Manual
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- AUTO -->
+                    <div class="tab-pane fade show active text-center" id="pane-sorteo-auto">
+                        <p class="text-white-50 small mb-3">
+                            Los equipos se distribuyen aleatoriamente según la configuración elegida arriba.
+                        </p>
+                        <form method="POST" action="{% url 'generar_grupos' torneo_id=torneo.codigo_torneo_fichas %}" id="formAutoGrupos">
+                            {% csrf_token %}
+                            <input type="hidden" name="num_grupos"        id="auto-num-grupos"    value="2">
+                            <input type="hidden" name="equipos_por_grupo" id="auto-eq-por-grupo"  value="4">
+                            <button type="submit" class="btn-action-primary btn" id="btn-auto-sortear">
+                                <i class="fas fa-random me-2"></i>Sortear Grupos y Generar Partidos
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- MANUAL -->
+                    <div class="tab-pane fade" id="pane-sorteo-manual">
+                        <p class="text-white-50 small text-center mb-3">
+                            Asigna los equipos manualmente. Cada grupo debe tener exactamente
+                            <strong id="manual-eq-label" class="text-info">4</strong> equipos.
+                        </p>
+                        <form method="POST" action="{% url 'generar_grupos_manual' torneo_id=torneo.codigo_torneo_fichas %}" id="formGruposManual">
+                            {% csrf_token %}
+                            <input type="hidden" name="num_grupos"        id="manual-num-grupos"   value="2">
+                            <input type="hidden" name="equipos_por_grupo" id="manual-eq-por-grupo" value="4">
+                            <div class="row g-3" id="grupos-manual-container">
+                                <!-- Se construye dinámicamente con JS -->
+                            </div>
+                            <div class="text-center mt-4">
+                                <div id="manual-warning" class="alert alert-warning d-none mb-3">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <span id="manual-warning-msg"></span>
+                                </div>
+                                <button type="submit" class="btn-action-primary btn" onclick="return validarGruposManual()">
+                                    <i class="fas fa-check me-2"></i>Confirmar Grupos y Generar Partidos
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                {% else %}
+                <div class="text-center">
+                    <div class="alert alert-warning d-inline-block">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Se necesitan al menos 4 equipos. Actualmente hay <strong>{{ num_equipos }}</strong>.
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- ══ Grupos con tablas ══ -->
+            {% if grupos_con_tabla %}
+
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                <h5 class="text-white fw-bold mb-0">
+                    <i class="fas fa-layer-group text-info me-2"></i>Tablas de Posición
+                </h5>
+                {% if fase_actual == 'grupos' %}
+                <div class="d-flex gap-2 flex-wrap">
+                    <form method="POST" action="{% url 'generar_grupos' torneo_id=torneo.codigo_torneo_fichas %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="num_grupos"        value="{{ grupos_con_tabla|length }}">
+                        <input type="hidden" name="equipos_por_grupo" value="4">
+                        <button type="submit" class="btn btn-outline-warning btn-sm fw-bold" data-confirm="¿Re-sortear grupos automáticamente? Se borrarán todos los partidos actuales." data-confirm-title="Re-sortear Grupos" data-confirm-icon="warning" data-confirm-text="Re-sortear">
+                            <i class="fas fa-random me-1"></i>Re-sortear automático
+                        </button>
+                    </form>
+                    <button type="button" class="btn btn-outline-info btn-sm fw-bold"
+                            onclick="document.getElementById('panel-resortear-manual').classList.toggle('d-none')">
+                        <i class="fas fa-hand-paper me-1"></i>Re-sortear manual
+                    </button>
+                    <!-- ── Botón Generar Cronograma ── -->
+                    <button type="button" class="btn btn-outline-success btn-sm fw-bold"
+                            onclick="document.getElementById('panel-cronograma').classList.toggle('d-none')">
+                        <i class="fas fa-calendar-alt me-1"></i>Generar Cronograma
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- PANEL CRONOGRAMA (colapsable) -->
+            {% if fase_actual == 'grupos' %}
+            <div id="panel-cronograma" class="d-none mb-4">
+                <div class="estado-panel" style="border-color: rgba(63,185,80,0.4);">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="text-white fw-bold mb-0">
+                            <i class="fas fa-calendar-alt text-success me-2"></i>Generar Cronograma Automático
+                        </h6>
+                        <button type="button" class="btn btn-sm btn-outline-secondary border-0"
+                                onclick="document.getElementById('panel-cronograma').classList.add('d-none')">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <p class="text-white-50 small mb-3">
+                        Asigna fechas a los partidos pendientes: <strong class="text-success">1 partido por día hábil</strong>
+                        (lunes a viernes), sin sábados ni domingos. Los partidos ya jugados conservan su fecha.
+                    </p>
+                    <form method="POST" action="{% url 'generar_cronograma' torneo_id=torneo.codigo_torneo_fichas %}">
+                        {% csrf_token %}
+                        <div class="row g-3 align-items-end">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label small text-white-50 fw-bold text-uppercase mb-1">
+                                    <i class="fas fa-calendar-day text-success me-1"></i>Fecha de Inicio
+                                </label>
+                                <input type="date" name="fecha_inicio" class="form-control"
+                                       style="background:#161b22;border:1px solid #30363d;color:#e6edf3;border-radius:8px;"
+                                       value="{% now 'Y-m-d' %}" min="{% now 'Y-m-d' %}" required>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <button type="submit" class="btn btn-success fw-bold w-100"
+                                        data-confirm="¿Generar cronograma? Se reasignarán las fechas de todos los partidos pendientes a partir de la fecha seleccionada."
+                                        data-confirm-title="Generar Cronograma"
+                                        data-confirm-icon="info"
+                                        data-confirm-text="Generar">
+                                    <i class="fas fa-calendar-check me-2"></i>Aplicar Cronograma
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+
+
+            <!-- PANEL RE-SORTEO MANUAL (colapsable) -->
+            {% if fase_actual == 'grupos' %}
+            <div id="panel-resortear-manual" class="d-none mb-4">
+                <div class="estado-panel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="text-white fw-bold mb-0">
+                            <i class="fas fa-hand-paper text-info me-2"></i>Asignación Manual de Grupos
+                        </h6>
+                        <button type="button" class="btn btn-sm btn-outline-secondary border-0"
+                                onclick="document.getElementById('panel-resortear-manual').classList.add('d-none')">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <!-- Configurador para re-sorteo -->
+                    <div class="row justify-content-center mb-3">
+                        <div class="col-12 col-md-8">
+                            <div class="cfg-box">
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-6">
+                                        <label class="form-label small text-white-50 fw-bold text-uppercase mb-1 torneo-u-16">
+                                            <i class="fas fa-layer-group text-info me-1"></i>Nº de Grupos
+                                        </label>
+                                        <select id="recfg-num-grupos" class="form-select" onchange="actualizarConfiguracionRemanual()">
+                                            {% for n in num_grupos_opciones %}
+                                            <option value="{{ n }}"{% if n == grupos_con_tabla|length %} selected{% endif %}>{{ n }} grupo{{ n|pluralize }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small text-white-50 fw-bold text-uppercase mb-1 torneo-u-17">
+                                            <i class="fas fa-users text-success me-1"></i>Equipos por Grupo
+                                        </label>
+                                        <select id="recfg-eq-por-grupo" class="form-select" onchange="actualizarConfiguracionRemanual()">
+                                            <option value="2">2 equipos</option>
+                                            <option value="3">3 equipos</option>
+                                            <option value="4" selected>4 equipos</option>
+                                            <option value="5">5 equipos</option>
+                                            <option value="6">6 equipos</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div id="recfg-feedback" class="mt-3 text-center small torneo-u-18"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="text-white-50 small mb-3 text-center">
+                        Se borrarán los grupos y partidos actuales al confirmar.
+                    </p>
+                    <form method="POST" action="{% url 'generar_grupos_manual' torneo_id=torneo.codigo_torneo_fichas %}"
+                          id="formResortearManual"
+                          onsubmit="return validarGruposRemanual()">
+                        {% csrf_token %}
+                        <input type="hidden" name="num_grupos"        id="remanual-num-grupos"   value="{{ grupos_con_tabla|length }}">
+                        <input type="hidden" name="equipos_por_grupo" id="remanual-eq-por-grupo" value="4">
+                        <div class="row g-3" id="grupos-remanual-container">
+                            <!-- Se construye dinámicamente -->
+                        </div>
+                        <div class="text-center mt-4">
+                            <div id="remanual-warning" class="alert alert-warning d-none mb-3">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <span id="remanual-warning-msg"></span>
+                            </div>
+                            <button type="submit" class="btn-action-primary btn" data-confirm="¿Re-asignar grupos manualmente? Se borrarán todos los partidos actuales." data-confirm-title="Re-sortear Manual" data-confirm-icon="warning" data-confirm-text="Re-asignar">
+                                <i class="fas fa-check me-2"></i>Confirmar y Re-generar Partidos
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- TABLAS DE POSICIÓN -->
+            <div class="row g-4">
+                {% for item in grupos_con_tabla %}
+                <div class="col-12 col-lg-6">
+                    <div class="grupo-card">
+                        <div class="grupo-header">
+                            <div class="grupo-badge">{{ item.grupo.nombre_grupo }}</div>
+                            <div>
+                                <div class="text-white fw-bold">Grupo {{ item.grupo.nombre_grupo }}</div>
+                                <div class="text-white-50 small">{{ item.grupo.equipos.count }} equipos</div>
+                            </div>
+                        </div>
+                        <div class="p-3 tabla-posiciones-wrap">
+                            <table class="tabla-posiciones">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" data-bs-toggle="tooltip" data-bs-title="Posición en la tabla">#</th>
+                                        <th scope="col">Equipo</th>
+                                        <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Partidos Jugados">PJ</th>
+                                        <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Partidos Ganados">PG</th>
+                                        <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Partidos Empatados">PE</th>
+                                        <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Partidos Perdidos">PP</th>
+                                        {% if tipo_marcador == 'sets' %}
+                                            <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Sets a Favor">SF</th>
+                                            <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Sets en Contra">SC</th>
+                                        {% elif tipo_marcador == 'puntos' %}
+                                            <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Puntos a Favor">PF</th>
+                                            <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Puntos en Contra">PC</th>
+                                        {% else %}
+                                            <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Goles a Favor">GF</th>
+                                            <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Goles en Contra">GC</th>
+                                        {% endif %}
+                                        <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Diferencia de Goles / Puntos">DIF</th>
+                                        <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Puntos Totales Acumulados">PTS</th>
+                                        {% if tipo_marcador == 'goles' %}
+                                        <th scope="col" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Juego limpio: amarilla = 1 punto, roja = 3. Menos puntos disciplinarios desempata primero.">FP</th>
+                                        {% endif %}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for fila in item.tabla %}
+                                    <tr class="{% if forloop.counter == 1 %}clasificado-1{% elif forloop.counter == 2 %}clasificado-2{% endif %}">
+                                        <td class="fw-bold text-white-50">{{ forloop.counter }}</td>
+                                        <td class="fw-bold text-white torneo-u-19"
+                                            title="{{ fila.equipo.nombre_equipo }}">{{ fila.equipo.nombre_equipo }}</td>
+                                        <td>{{ fila.pj }}</td>
+                                        <td class="text-success">{{ fila.pg }}</td>
+                                        <td>{{ fila.pe }}</td>
+                                        <td class="text-danger">{{ fila.pp }}</td>
+                                        <td>{{ fila.gf }}</td>
+                                        <td>{{ fila.gc }}</td>
+                                        <td class="{% if fila.dg > 0 %}text-success{% elif fila.dg < 0 %}text-danger{% endif %}">
+                                            {% if fila.dg > 0 %}+{% endif %}{{ fila.dg }}
+                                        </td>
+                                        <td class="fw-bold text-warning">{{ fila.pts }}</td>
+                                        {% if tipo_marcador == 'goles' %}
+                                        <td class="{% if fila.fp == 0 %}text-success{% elif fila.fp >= 6 %}text-danger{% else %}text-warning{% endif %}" title="{{ fila.fp }} puntos disciplinarios">{{ fila.fp }}</td>
+                                        {% endif %}
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                            <div class="mt-2 d-flex gap-3 torneo-u-20">
+                                <span><span class="torneo-u-21"></span>1° Clasifica</span>
+                                <span><span class="torneo-u-22"></span>2° Clasifica</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if fase_actual == 'cuartos' %}
+            <div class="text-center my-4">
+                <div class="alert alert-success d-inline-block mb-3">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Todos los grupos terminados. ¡Hora de eliminatorias!
+                </div><br>
+                <form method="POST" action="{% url 'generar_cuartos' torneo_id=torneo.codigo_torneo_fichas %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-action-warning btn">
+                        <i class="fas fa-list-ol me-2"></i>Generar Reclasificación (1 al 8)
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+
+        <!-- ══ PESTAÑA 3: PARTIDOS ══ -->
+        <div class="tab-pane fade" id="pane-partidos" role="tabpanel">
+
+            {% if clasificados_reclasificacion %}
+            <section class="card reclasificacion-card mb-4">
+                <div class="card-header border-info d-flex flex-wrap align-items-center gap-2">
+                    <h5 class="text-white fw-bold mb-0"><i class="fas fa-list-ol text-info me-2"></i>Segunda fase · Reclasificación</h5>
+                    {% if partidos_cuartos %}
+                    <span class="badge bg-success">Segunda fase en curso</span>
+                    {% elif fase_actual == 'cuartos' %}
+                    <span class="badge bg-success">Fase de grupos finalizada</span>
+                    {% else %}
+                    <span class="badge bg-info text-dark">Proyección actual</span>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <p class="text-white-50 small mb-3">Puestos 1–3: ganadores de grupo; puestos 4–6: segundos; puestos 7–8: mejores terceros. Dentro de cada bloque se ordena por puntos, juego limpio y diferencia de gol.</p>
+                    <div class="table-responsive">
+                        <table class="table table-hover tabla-reclasificacion align-middle mb-0">
+                            <thead><tr><th>N.º</th><th>Equipo</th><th>Grupo / clasificación</th><th class="text-center">Puntos</th><th class="text-center">Juego limpio</th><th class="text-center">DG</th></tr></thead>
+                            <tbody>
+                            {% for fila in clasificados_reclasificacion %}
+                                <tr class="{% if fila.posicion_grupo == 3 %}es-tercero{% endif %}"><td><span class="puesto-chip">{{ fila.numero_reclasificacion }}</span></td><td class="fw-bold text-white">{{ fila.equipo.nombre_equipo }}</td><td>{{ fila.etiqueta_clasificacion }}</td><td class="text-center fw-bold text-warning">{{ fila.pts }}</td><td class="text-center">{{ fila.fp }}</td><td class="text-center">{{ fila.dg }}</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-3 small text-white-50"><span>Encuentros:</span><span>1 vs 8 (I)</span><span>2 vs 7 (II)</span><span>3 vs 6 (III)</span><span>4 vs 5 (IV)</span></div>
+                    {% if fase_actual == 'cuartos' and not partidos_cuartos %}
+                    <form method="POST" action="{% url 'generar_cuartos' torneo_id=torneo.codigo_torneo_fichas %}" class="mt-3">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success fw-bold rounded-pill px-4">
+                            <i class="fas fa-play me-2"></i>Iniciar segunda fase y crear los cruces
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </section>
+            {% endif %}
+
+            {% if grupos_con_tabla %}
+            <div class="mb-4">
+                <h5 class="text-white fw-bold mb-3"><i class="fas fa-layer-group text-info me-2"></i>Fase de Grupos — Partidos</h5>
+                <div class="row g-3">
+                    {% for item in grupos_con_tabla %}
+                    <div class="col-12 col-lg-6">
+                        <div class="grupo-card">
+                            <div class="grupo-header">
+                                <div class="grupo-badge">{{ item.grupo.nombre_grupo }}</div>
+                                <div>
+                                    <div class="text-white fw-bold">Grupo {{ item.grupo.nombre_grupo }}</div>
+                                    <div class="text-white-50 small">{{ item.partidos|length }} partido(s)</div>
+                                </div>
+                            </div>
+                            <div class="px-3 py-2">
+                                {% for partido in item.partidos %}
+                                {% ifchanged partido.fecha_partido %}
+                                    {% if partido.fecha_partido %}
+                                    <div class="fecha-divider">
+                                        <i class="fas fa-calendar-day torneo-u-23"></i>
+                                        <span class="fecha-dia">{{ partido.fecha_partido|date:"l, j" }} de {{ partido.fecha_partido|date:"F" }}</span>
+                                        {% if partido.hora_partido %}
+                                        <span class="fecha-num">— {{ partido.hora_partido|time:"H:i" }}h</span>
+                                        {% endif %}
+                                    </div>
+                                    {% else %}
+                                    <div class="fecha-divider-sin-fecha">
+                                        <i class="fas fa-clock-rotate-left"></i> Sin fecha asignada
+                                    </div>
+                                    {% endif %}
+                                {% endifchanged %}
+                                <div class="partido-item {% if partido.jugado %}jugado{% else %}pendiente{% endif %}">
+                                    <div class="equipo-nombre text-end flex-fill">{{ partido.equipo_local.nombre_equipo }}</div>
+                                    <div class="text-center torneo-u-24">
+                                        {% if partido.jugado %}
+                                            {% if tipo_marcador == 'sets' %}
+                                                <span class="resultado-display resultado-sets">{{ partido.goles_local }}–{{ partido.goles_visitante }}</span>
+                                            {% elif tipo_marcador == 'puntos' %}
+                                                <span class="resultado-display resultado-pts">{{ partido.goles_local }}–{{ partido.goles_visitante }}</span>
+                                            {% else %}
+                                                <span class="resultado-display">{{ partido.goles_local }}–{{ partido.goles_visitante }}</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="vs-badge">VS</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="equipo-nombre flex-fill">{{ partido.equipo_visitante.nombre_equipo }}</div>
+                                    <div class="ms-auto d-flex gap-2 align-items-center">
+                                        {% if partido.hora_partido and not partido.fecha_partido %}
+                                        <small class="text-white-50">{{ partido.hora_partido|time:"H:i" }}</small>
+                                        {% elif partido.hora_partido %}
+                                        <small class="text-white-50">{{ partido.hora_partido|time:"H:i" }}</small>
+                                        {% endif %}
+                                        <button class="btn btn-sm {% if partido.jugado %}btn-outline-warning{% else %}btn-outline-success{% endif %} border-0 fw-bold"
+                                                data-bs-toggle="tooltip" data-bs-placement="top"
+                                                data-bs-title="{% if partido.jugado %}Modificar marcador y estadísticas del partido{% else %}Registrar resultado oficial del encuentro{% endif %}"
+                                                aria-label="{% if partido.jugado %}Editar resultado del partido{% else %}Registrar resultado del partido{% endif %}"
+                                                onclick="abrirModalResultado('{{ partido.id }}','{{ partido.equipo_local.nombre_equipo|escapejs }}','{{ partido.equipo_visitante.nombre_equipo|escapejs }}','{{ partido.fecha_partido|date:"Y-m-d" }}','{{ partido.hora_partido|time:"H:i" }}', '{{ partido.tarjetas_amarillas_local|default:0 }}', '{{ partido.tarjetas_amarillas_visitante|default:0 }}', '{{ partido.tarjetas_rojas_local|default:0 }}', '{{ partido.tarjetas_rojas_visitante|default:0 }}', '{{ partido.tarjetas_azules_local|default:0 }}', '{{ partido.tarjetas_azules_visitante|default:0 }}', '{{ partido.detalles_sanciones|escapejs }}', '{{ partido.goles_local|default_if_none:"" }}', '{{ partido.goles_visitante|default_if_none:"" }}', '{{ partido.sets_local|default:"[]"|escapejs }}', '{{ partido.sets_visitante|default:"[]"|escapejs }}', '{{ partido.penales_local|default_if_none:"" }}', '{{ partido.penales_visitante|default_if_none:"" }}', '{{ partido.fase }}')">
+                                            <i class="fas {% if partido.jugado %}fa-edit{% else %}fa-pencil-alt{% endif %} me-1"></i>
+                                            {% if partido.jugado %}Editar{% else %}Registrar{% endif %}
+                                        </button>
+                                    </div>
+                                    {% if partido.tarjetas_amarillas_local or partido.tarjetas_amarillas_visitante or partido.tarjetas_rojas_local or partido.tarjetas_rojas_visitante or partido.tarjetas_azules_local or partido.tarjetas_azules_visitante or partido.detalles_sanciones %}
+                                    <div class="mt-2 small text-white-50 border-top border-secondary pt-1 w-100 torneo-u-25">
+                                        <span class="fw-bold text-white"><i class="fas fa-exclamation-triangle text-warning me-1"></i>Sanciones:</span>
+                                        {% if partido.tarjetas_amarillas_local or partido.tarjetas_amarillas_visitante %}
+                                            <span class="badge bg-warning text-dark px-2 ms-1" tabindex="0" role="status"
+                                                  data-bs-toggle="tooltip" data-bs-placement="top"
+                                                  data-bs-title="Tarjetas amarillas: {{ partido.tarjetas_amarillas_local }} {{ partido.equipo_local.nombre_equipo }} - {{ partido.tarjetas_amarillas_visitante }} {{ partido.equipo_visitante.nombre_equipo }}">
+                                                🟨 {{ partido.tarjetas_amarillas_local }}-{{ partido.tarjetas_amarillas_visitante }}
+                                            </span>
+                                        {% endif %}
+                                        {% if partido.tarjetas_rojas_local or partido.tarjetas_rojas_visitante %}
+                                            <span class="badge bg-danger text-white px-2 ms-1" tabindex="0" role="status"
+                                                  data-bs-toggle="tooltip" data-bs-placement="top"
+                                                  data-bs-title="Tarjetas rojas: {{ partido.tarjetas_rojas_local }} {{ partido.equipo_local.nombre_equipo }} - {{ partido.tarjetas_rojas_visitante }} {{ partido.equipo_visitante.nombre_equipo }}">
+                                                🟥 {{ partido.tarjetas_rojas_local }}-{{ partido.tarjetas_rojas_visitante }}
+                                            </span>
+                                        {% endif %}
+                                        {% if partido.tarjetas_azules_local or partido.tarjetas_azules_visitante %}
+                                            <span class="badge bg-primary text-white px-2 ms-1" tabindex="0" role="status"
+                                                  data-bs-toggle="tooltip" data-bs-placement="top"
+                                                  data-bs-title="Tarjetas azules: {{ partido.tarjetas_azules_local }} {{ partido.equipo_local.nombre_equipo }} - {{ partido.tarjetas_azules_visitante }} {{ partido.equipo_visitante.nombre_equipo }}">
+                                                🟦 {{ partido.tarjetas_azules_local }}-{{ partido.tarjetas_azules_visitante }}
+                                            </span>
+                                        {% endif %}
+                                        {% if partido.detalles_sanciones %}
+                                            <span class="d-block mt-1 ms-1 fst-italic" tabindex="0"
+                                                  data-bs-toggle="tooltip" data-bs-title="Detalles arbitrales: {{ partido.detalles_sanciones }}">
+                                                "{{ partido.detalles_sanciones|truncatechars:65 }}"
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% empty %}
+                                <p class="text-white-50 small text-center py-2">Sin partidos generados.</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if partidos_cuartos %}
+            <div class="fase-section mt-4">
+                <div class="fase-title fase-cuartos"><i class="fas fa-list-ol"></i> Segunda fase · Reclasificación 1–8</div>
+                {% for partido in partidos_cuartos %}
+                <div class="small text-info fw-bold mb-1">Cruce {% if forloop.counter == 1 %}I · 1 vs 8{% elif forloop.counter == 2 %}II · 2 vs 7{% elif forloop.counter == 3 %}III · 3 vs 6{% else %}IV · 4 vs 5{% endif %}</div>
+                {% ifchanged partido.fecha_partido %}
+                    {% if partido.fecha_partido %}
+                    <div class="fecha-divider">
+                        <i class="fas fa-calendar-day torneo-u-26"></i>
+                        <span class="fecha-dia">{{ partido.fecha_partido|date:"l, j" }} de {{ partido.fecha_partido|date:"F" }}</span>
+                        {% if partido.hora_partido %}<span class="fecha-num">— {{ partido.hora_partido|time:"H:i" }}h</span>{% endif %}
+                    </div>
+                    {% else %}
+                    <div class="fecha-divider-sin-fecha"><i class="fas fa-clock-rotate-left"></i> Sin fecha asignada</div>
+                    {% endif %}
+                {% endifchanged %}
+                <div class="mb-2">
+                    {% include "interfichas/gestion/_fase_match_card.html" with partido=partido tipo_marcador=tipo_marcador %}
+                </div>
+                {% endfor %}
+                {% if fase_actual == 'semifinal' %}
+                <div class="text-center mt-3">
+                    <form method="POST" action="{% url 'generar_siguiente_fase' torneo_id=torneo.codigo_torneo_fichas %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="fase_origen" value="cuartos">
+                        <button type="submit" class="btn-action-warning btn">
+                            <i class="fas fa-bolt me-2"></i>Generar tercera fase · I vs IV y II vs III
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if partidos_semifinal %}
+            <div class="fase-section mt-4">
+                <div class="fase-title fase-semifinal"><i class="fas fa-bolt"></i>Tercera fase · Semifinales</div>
+                {% for partido in partidos_semifinal %}
+                <div class="small text-warning fw-bold mb-1">{% if forloop.counter == 1 %}Semifinal I · ganador de I vs ganador de IV{% else %}Semifinal II · ganador de II vs ganador de III{% endif %}</div>
+                {% ifchanged partido.fecha_partido %}
+                    {% if partido.fecha_partido %}
+                    <div class="fecha-divider">
+                        <i class="fas fa-calendar-day torneo-u-27"></i>
+                        <span class="fecha-dia torneo-u-28">{{ partido.fecha_partido|date:"l, j" }} de {{ partido.fecha_partido|date:"F" }}</span>
+                        {% if partido.hora_partido %}<span class="fecha-num">— {{ partido.hora_partido|time:"H:i" }}h</span>{% endif %}
+                    </div>
+                    {% else %}
+                    <div class="fecha-divider-sin-fecha"><i class="fas fa-clock-rotate-left"></i> Sin fecha asignada</div>
+                    {% endif %}
+                {% endifchanged %}
+                <div class="mb-2">
+                    {% include "interfichas/gestion/_fase_match_card.html" with partido=partido tipo_marcador=tipo_marcador %}
+                </div>
+                {% endfor %}
+                {% if fase_actual == 'final' %}
+                <div class="text-center mt-3">
+                    <form method="POST" action="{% url 'generar_siguiente_fase' torneo_id=torneo.codigo_torneo_fichas %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="fase_origen" value="semifinal">
+                        <button type="submit" class="btn-action-warning btn">
+                            <i class="fas fa-star me-2"></i>Generar finales y puestos
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if partidos_tercer_puesto %}
+            <div class="fase-section mt-4">
+                <div class="fase-title fase-cuartos"><i class="fas fa-medal"></i> Tercer y cuarto puesto</div>
+                {% for partido in partidos_tercer_puesto %}
+                    {% include "interfichas/gestion/_fase_match_card.html" with partido=partido tipo_marcador=tipo_marcador %}
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if partidos_final %}
+            <div class="fase-section mt-4">
+                <div class="fase-title fase-final"><i class="fas fa-star"></i> ¡Gran Final!</div>
+                {% for partido in partidos_final %}
+                {% ifchanged partido.fecha_partido %}
+                    {% if partido.fecha_partido %}
+                    <div class="fecha-divider torneo-u-29">
+                        <i class="fas fa-calendar-day torneo-u-30"></i>
+                        <span class="fecha-dia torneo-u-31">{{ partido.fecha_partido|date:"l, j" }} de {{ partido.fecha_partido|date:"F" }}</span>
+                        {% if partido.hora_partido %}<span class="fecha-num">— {{ partido.hora_partido|time:"H:i" }}h</span>{% endif %}
+                    </div>
+                    {% else %}
+                    <div class="fecha-divider-sin-fecha"><i class="fas fa-clock-rotate-left"></i> Sin fecha asignada</div>
+                    {% endif %}
+                {% endifchanged %}
+                <div class="mb-2">
+                    {% include "interfichas/gestion/_fase_match_card.html" with partido=partido tipo_marcador=tipo_marcador es_final=True %}
+                </div>
+                {% endfor %}
+                {% if fase_actual == 'terminado' %}
+                {% for partido in partidos_final %}{% if partido.jugado %}
+                <div class="ganador-card mt-4">
+                    <i class="fas fa-trophy fa-3x text-warning mb-3"></i>
+                    <h3 class="text-white fw-bold mb-1">¡Campeón del Torneo!</h3>
+                    <h2 class="text-warning fw-bold mb-2">
+                        {% if partido.goles_local > partido.goles_visitante %}{{ partido.equipo_local.nombre_equipo }}
+                        {% else %}{{ partido.equipo_visitante.nombre_equipo }}{% endif %}
+                    </h2>
+                    <p class="text-white-50 small">{{ torneo.nombre_torneo }} · {{ torneo.disciplina }}</p>
+                </div>
+                {% endif %}{% endfor %}
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if not grupos_con_tabla and not partidos_cuartos and not partidos_semifinal and not partidos_final and not partidos_tercer_puesto %}
+            <div class="text-center py-5 text-white-50">
+                <i class="fas fa-futbol fa-3x mb-3 opacity-30"></i>
+                <h6 class="text-white-50">Sin partidos generados</h6>
+                <p class="small">Ve a la pestaña <strong class="text-info">Grupos</strong> para generar los partidos del torneo.</p>
+            </div>
+            {% endif %}
+        </div>
+
+    </div><!-- /tab-content -->
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     MODAL: REGISTRAR / EDITAR RESULTADO
+     ══════════════════════════════════════════════════════ -->
+<style>
+/* ── Registro de resultados: fecha bloqueada y tarjetas ── */
+.modal-resultado .campo-fecha-bloqueada {
+    background: rgba(255, 193, 7, 0.08) !important;
+    border: 1px dashed rgba(255, 193, 7, 0.55) !important;
+    color: #fff !important;
+    font-weight: 700;
+    cursor: not-allowed;
+    opacity: 1;
+}
+.modal-resultado .tarjeta-label {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.8rem; font-weight: 700; margin-bottom: 6px;
+    color: rgba(255, 255, 255, 0.85);
+}
+.modal-resultado .tarjeta-label small { font-weight: 500; opacity: 0.75; }
+/* Icono de tarjeta (rectángulo vertical de arbitraje) */
+.modal-resultado .tarjeta-icono {
+    display: inline-block; width: 14px; height: 20px; border-radius: 3px;
+    transform: rotate(-8deg); flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.modal-resultado .tarjeta-icono.amarilla { background: #ffd400; border: 1px solid #b89b00; }
+.modal-resultado .tarjeta-icono.roja     { background: #e53935; border: 1px solid #8e1b18; }
+.modal-resultado .tarjeta-grupo .form-control {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #fff !important;
+    font-weight: 700;
+    border-width: 2px;
+}
+.modal-resultado .tarjeta-grupo .input-group-text {
+    background: transparent; border-width: 2px; color: rgba(255, 255, 255, 0.55);
+}
+.modal-resultado .tarjeta-grupo.amarilla .form-control,
+.modal-resultado .tarjeta-grupo.amarilla .input-group-text { border-color: rgba(255, 212, 0, 0.55); }
+.modal-resultado .tarjeta-grupo.roja .form-control,
+.modal-resultado .tarjeta-grupo.roja .input-group-text { border-color: rgba(229, 57, 53, 0.65); }
+.modal-resultado .tarjeta-grupo.amarilla .form-control:focus { border-color: #ffd400; box-shadow: 0 0 0 3px rgba(255, 212, 0, 0.25); }
+.modal-resultado .tarjeta-grupo.roja .form-control:focus     { border-color: #e53935; box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.3); }
+/* Se resalta cuando el valor es mayor que 0 */
+.modal-resultado .tarjeta-grupo.amarilla .form-control.tiene-valor { background: rgba(255, 212, 0, 0.2) !important; color: #ffe66d !important; }
+.modal-resultado .tarjeta-grupo.roja .form-control.tiene-valor     { background: rgba(229, 57, 53, 0.25) !important; color: #ff8a80 !important; }
+
+/* Modo claro */
+html.acc-claro .modal-resultado .campo-fecha-bloqueada { background: #fff8e1 !important; color: #5d4300 !important; border-color: #f0b400 !important; }
+html.acc-claro .modal-resultado .tarjeta-label { color: #1e293b; }
+html.acc-claro .modal-resultado .tarjeta-grupo .form-control { background: #ffffff !important; color: #0f172a !important; }
+html.acc-claro .modal-resultado .tarjeta-grupo .input-group-text { color: #64748b; }
+html.acc-claro .modal-resultado .tarjeta-grupo.amarilla .form-control.tiene-valor { background: #fff3b0 !important; color: #5d4300 !important; }
+html.acc-claro .modal-resultado .tarjeta-grupo.roja .form-control.tiene-valor     { background: #ffd6d4 !important; color: #8e1b18 !important; }
+</style>
+<div class="modal fade modal-resultado" id="modalResultado" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <h5 class="modal-title text-white fw-bold mb-0">
+                        <i class="fas fa-futbol text-info me-2" id="modal-icono"></i>
+                        <span id="modal-tipo-label">Resultado del Partido</span>
+                    </h5>
+                    <p class="text-white-50 small mb-0" id="modal-partido-nombres">—</p>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="formResultado" action="">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div id="bloque-normal">
+                        <div class="d-flex align-items-center justify-content-center gap-3 mb-2">
+                            <div class="text-center">
+                                <div class="text-white-50 small mb-2" id="label-local">Local</div>
+                                <input type="number" name="goles_local" id="goles-local"
+                                       class="score-input form-control" min="0" max="999" placeholder="0">
+                            </div>
+                            <div class="text-white-50 fw-bold fs-4">–</div>
+                            <div class="text-center">
+                                <div class="text-white-50 small mb-2" id="label-visitante">Visitante</div>
+                                <input type="number" name="goles_visitante" id="goles-visitante"
+                                       class="score-input form-control" min="0" max="999" placeholder="0">
+                            </div>
+                        </div>
+                        <small class="text-white-50 d-block text-center mb-3">
+                            Deja en blanco para guardar solo la fecha
+                        </small>
+                    </div>
+                    <div id="bloque-penales" class="mt-3 mb-3 p-3 rounded border border-warning" style="display:none;">
+                        <div class="text-warning small fw-bold text-uppercase text-center mb-2">
+                            <i class="fas fa-bullseye me-1"></i>Desempate por penales
+                        </div>
+                        <div class="d-flex align-items-center justify-content-center gap-3">
+                            <div class="text-center flex-fill">
+                                <label for="penales-local" class="text-white-50 small mb-1" id="penales-label-local">Local</label>
+                                <input type="number" name="penales_local" id="penales-local" class="form-control text-center" min="0" max="99" placeholder="0">
+                            </div>
+                            <span class="text-white-50 fw-bold">–</span>
+                            <div class="text-center flex-fill">
+                                <label for="penales-visitante" class="text-white-50 small mb-1" id="penales-label-visitante">Visitante</label>
+                                <input type="number" name="penales_visitante" id="penales-visitante" class="form-control text-center" min="0" max="99" placeholder="0">
+                            </div>
+                        </div>
+                        <small class="text-white-50 d-block text-center mt-2">Registra la tanda solo si el partido eliminatorio termina empatado.</small>
+                    </div>
+                    <div id="bloque-sets" class="torneo-u-32">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="text-white-50 small fw-bold text-uppercase torneo-u-33">
+                                <i class="fas fa-table-tennis me-1 text-info"></i>Sets jugados
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-info border-0" onclick="agregarSet()">
+                                <i class="fas fa-plus me-1"></i>Set
+                            </button>
+                        </div>
+                        <div class="d-flex gap-2 mb-1 px-1 torneo-u-34">
+                            <span class="torneo-u-35"></span>
+                            <span class="torneo-u-36" id="sets-label-local">Local</span>
+                            <span class="torneo-u-37"></span>
+                            <span class="torneo-u-38" id="sets-label-visitante">Visitante</span>
+                        </div>
+                        <div id="sets-container"></div>
+                        <small class="text-white-50 d-block text-center mt-2">
+                            El ganador de sets se calcula automáticamente
+                        </small>
+                    </div>
+                    <!-- ── BLOQUE AJEDREZ ── -->
+                    <div id="bloque-ajedrez" style="display:none;">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-chess fa-2x text-warning mb-2 d-block"></i>
+                            <div class="text-white-50 small fw-bold text-uppercase mb-3">
+                                <i class="fas fa-chess-king me-1 text-warning"></i>Resultado del Tablero (Ajedrez)
+                            </div>
+                            <p class="text-white-50 small mb-3">
+                                En ajedrez no se registra puntaje numérico. Selecciona quién ganó la partida.
+                            </p>
+                        </div>
+                        <div class="d-flex flex-column gap-2 px-3">
+                            <label class="ajedrez-radio-label d-flex align-items-center gap-3 p-3 rounded border border-secondary"
+                                   style="cursor:pointer; transition: all 0.2s;"
+                                   onmouseover="this.style.borderColor='#f0c040'" onmouseout="this.style.borderColor='#21262d'">
+                                <input type="radio" name="ganador_ajedrez" value="local" class="form-check-input">
+                                <div>
+                                    <div class="text-white fw-bold" id="ajedrez-label-local">Local</div>
+                                    <small class="text-white-50">Ganó la partida</small>
+                                </div>
+                                <i class="fas fa-crown text-warning ms-auto" style="opacity:0.5"></i>
+                            </label>
+                            <label class="ajedrez-radio-label d-flex align-items-center gap-3 p-3 rounded border border-secondary"
+                                   style="cursor:pointer; transition: all 0.2s;"
+                                   onmouseover="this.style.borderColor='#f0c040'" onmouseout="this.style.borderColor='#21262d'">
+                                <input type="radio" name="ganador_ajedrez" value="visitante" class="form-check-input">
+                                <div>
+                                    <div class="text-white fw-bold" id="ajedrez-label-visitante">Visitante</div>
+                                    <small class="text-white-50">Ganó la partida</small>
+                                </div>
+                                <i class="fas fa-crown text-warning ms-auto" style="opacity:0.5"></i>
+                            </label>
+                            <label class="ajedrez-radio-label d-flex align-items-center gap-3 p-3 rounded border border-secondary"
+                                   style="cursor:pointer; transition: all 0.2s;"
+                                   onmouseover="this.style.borderColor='#58a6ff'" onmouseout="this.style.borderColor='#21262d'">
+                                <input type="radio" name="ganador_ajedrez" value="empate" class="form-check-input">
+                                <div>
+                                    <div class="text-white fw-bold">Empate / Tablas</div>
+                                    <small class="text-white-50">Ningún jugador ganó</small>
+                                </div>
+                                <i class="fas fa-handshake text-info ms-auto" style="opacity:0.5"></i>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="row g-3 mt-1">
+                        <div class="col-7">
+                            <label for="fecha-partido" class="form-label small text-white-50 fw-bold text-uppercase torneo-u-39">
+                                <i class="fas fa-calendar me-1"></i>Fecha del partido
+                                <i class="fas fa-lock ms-1 text-warning" aria-hidden="true" title="Fecha asignada en la programación"></i>
+                            </label>
+                            <input type="date" name="fecha_partido" id="fecha-partido"
+                                   class="form-control campo-fecha-bloqueada" readonly
+                                   aria-readonly="true"
+                                   title="La fecha viene asignada desde la programación del torneo">
+                            <div class="form-text small text-white-50">Asignada en la programación (no editable).</div>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small text-white-50 fw-bold text-uppercase torneo-u-41">
+                                <i class="fas fa-clock me-1"></i>Hora
+                            </label>
+                            <input type="time" name="hora_partido" id="hora-partido" class="form-control torneo-u-42">
+                        </div>
+                    </div>
+                    <div id="bloque-sanciones" class="mt-3 border-top border-secondary pt-3 torneo-u-43">
+                        <h6 class="text-white small fw-bold text-uppercase mb-3 torneo-u-44">
+                            <i class="fas fa-exclamation-triangle text-warning me-1"></i>Tarjetas y Sanciones Disciplinarias
+                        </h6>
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <label for="amarillas-local" class="tarjeta-label">
+                                    <span class="tarjeta-icono amarilla" aria-hidden="true"></span>
+                                    Amarillas <small>(Local / Visitante)</small>
+                                </label>
+                                <div class="input-group input-group-sm tarjeta-grupo amarilla">
+                                    <input type="number" name="amarillas_local" id="amarillas-local" class="form-control text-center" placeholder="0" min="0" max="99" aria-label="Tarjetas amarillas del equipo local">
+                                    <span class="input-group-text" aria-hidden="true">—</span>
+                                    <input type="number" name="amarillas_visitante" id="amarillas-visitante" class="form-control text-center" placeholder="0" min="0" max="99" aria-label="Tarjetas amarillas del equipo visitante">
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <label for="rojas-local" class="tarjeta-label">
+                                    <span class="tarjeta-icono roja" aria-hidden="true"></span>
+                                    Rojas <small>(Local / Visitante)</small>
+                                </label>
+                                <div class="input-group input-group-sm tarjeta-grupo roja">
+                                    <input type="number" name="rojas_local" id="rojas-local" class="form-control text-center" placeholder="0" min="0" max="99" aria-label="Tarjetas rojas del equipo local">
+                                    <span class="input-group-text" aria-hidden="true">—</span>
+                                    <input type="number" name="rojas_visitante" id="rojas-visitante" class="form-control text-center" placeholder="0" min="0" max="99" aria-label="Tarjetas rojas del equipo visitante">
+                                </div>
+                            </div>
+                        </div>
+                        <small class="ayuda-juego-limpio d-block mb-3">Desempate por juego limpio: cada amarilla suma 1 punto y cada roja 3; el equipo con menos puntos disciplinarios queda arriba.</small>
+                        <div class="row g-2 mb-3 torneo-u-51" id="bloque-azules">
+                            <div class="col-12">
+                                <label class="form-label small text-white-50 mb-1 torneo-u-52">🟦 Tarjetas Azules (Local / Visitante)</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" name="azules_local" id="azules-local" class="form-control bg-dark text-white border-secondary text-center torneo-u-53" placeholder="0" min="0">
+                                    <span class="input-group-text bg-secondary text-white-50 border-secondary">—</span>
+                                    <input type="number" name="azules_visitante" id="azules-visitante" class="form-control bg-dark text-white border-secondary text-center torneo-u-54" placeholder="0" min="0">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small text-white-50 mb-1">Detalle de Sanciones / Observaciones</label>
+                            <textarea name="detalles_sanciones" id="detalles-sanciones" rows="2"
+                                      class="form-control bg-dark text-white border-secondary small torneo-u-55"
+                                      placeholder="Ej. Expulsión del capitán visitante..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn-action-primary btn">
+                        <i class="fas fa-save me-2"></i>Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     MODAL: EDITAR EQUIPO
+     ══════════════════════════════════════════════════════ -->
+<div class="modal fade" id="modalEditarEquipo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary text-white torneo-u-56">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-white"><i class="fas fa-edit text-info me-2"></i>Editar Datos del Equipo</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="formEditarEquipo" action="" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small text-white-50 fw-bold text-uppercase torneo-u-57">Nombre del Equipo</label>
+                        {% if tipo_marcador == 'goles' %}
+                        <div class="mb-2">
+                            <select id="edit-equipo-pais-selector" class="form-select form-control torneo-u-58">
+                                <option value="">— Seleccionar país 🌍 —</option>
+                                {% for p in PAISES_TORNEO %}
+                                <option value="{{ p }}">{{ p }}</option>
+                                {% endfor %}
+                                <option value="__custom__">✏️ Nombre personalizado…</option>
+                            </select>
+                        </div>
+                        {% endif %}
+                        <input type="text" name="nombre_equipo" id="edit-equipo-nombre" class="form-control bg-dark text-white border-secondary torneo-u-59" required minlength="2" maxlength="100" placeholder="Nombre del equipo">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-white-50 fw-bold text-uppercase torneo-u-60">Capitán</label>
+                        <input type="text" name="capitan" id="edit-equipo-capitan" class="form-control bg-dark text-white border-secondary torneo-u-61" required minlength="2" maxlength="100" placeholder="Nombre completo del capitán">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-white-50 fw-bold text-uppercase torneo-u-62">Ficha del Capitán</label>
+                        <input type="text" name="ficha" id="edit-equipo-ficha" class="form-control bg-dark text-white border-secondary torneo-u-63" required minlength="7" maxlength="7" pattern="[0-9]{7}" placeholder="Ej: 2826489">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-white-50 fw-bold text-uppercase torneo-u-64">Programa</label>
+                        <!-- ✅ FIX: value="{{ p }}" agregado para que el JS pueda seleccionar el programa correcto al editar -->
+                        <select name="programa" id="edit-equipo-programa" class="form-control bg-dark text-white border-secondary form-select torneo-u-65" required>
+                            <option value="">— Selecciona —</option>
+                            {% for p in PROGRAMAS_GLOBALES %}
+                            <option value="{{ p }}">{{ p }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn-action-primary btn">
+                        <i class="fas fa-save me-2"></i>Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const TIPO_MARCADOR   = "{{ tipo_marcador }}";
+const TOTAL_EQUIPOS   = {{ num_equipos }};
+const LETRAS_GRUPOS   = ['A','B','C','D','E','F','G','H'];
+let   numSets         = 0;
+
+// ════════════════════════════════════════════════
+//  Lista de equipos para grilla manual (JSON inline)
+// ════════════════════════════════════════════════
+window.EQUIPOS_TORNEO = [
+    {% for eq in equipos_total %}
+    { id: {{ eq.pk }}, nombre: "{{ eq.nombre_equipo|escapejs }}", capitan: "{{ eq.capitan|escapejs }}", ficha: "{{ eq.ficha|escapejs }}" }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+];
+
+// ════════════════════════════════════════════════
+//  CONFIGURADOR — PRIMER SORTEO
+// ════════════════════════════════════════════════
+function actualizarConfiguracion() {
+    const numGrupos  = parseInt(document.getElementById('cfg-num-grupos')?.value)   || 2;
+    const eqPorGrupo = parseInt(document.getElementById('cfg-eq-por-grupo')?.value) || 4;
+    _sincronizarHiddens('auto', numGrupos, eqPorGrupo);
+    _sincronizarHiddens('manual', numGrupos, eqPorGrupo);
+    _mostrarFeedback('cfg-feedback', 'btn-auto-sortear', numGrupos, eqPorGrupo);
+    document.getElementById('manual-eq-label').textContent = eqPorGrupo;
+    construirGrilla('grupos-manual-container', 'formGruposManual', numGrupos, eqPorGrupo, 'manual');
+}
+
+function _sincronizarHiddens(prefix, numGrupos, eqPorGrupo) {
+    const ng = document.getElementById(prefix + '-num-grupos');
+    const ep = document.getElementById(prefix + '-eq-por-grupo');
+    if (ng) ng.value = numGrupos;
+    if (ep) ep.value = eqPorGrupo;
+}
+
+function _mostrarFeedback(feedbackId, btnId, numGrupos, eqPorGrupo) {
+    const necesarios = numGrupos * eqPorGrupo;
+    const fb  = document.getElementById(feedbackId);
+    const btn = document.getElementById(btnId);
+    if (!fb) return;
+    if (necesarios > TOTAL_EQUIPOS) {
+        fb.innerHTML = `<span class="cfg-feedback-err"><i class="fas fa-times-circle me-1"></i>Necesitas <strong>${necesarios}</strong> equipos pero solo hay <strong>${TOTAL_EQUIPOS}</strong>.</span>`;
+        if (btn) btn.disabled = true;
+    } else {
+        const sobrantes = TOTAL_EQUIPOS - necesarios;
+        fb.innerHTML = `<span class="cfg-feedback-ok"><i class="fas fa-check-circle me-1"></i><strong>${necesarios}</strong> equipos en juego`
+            + (sobrantes > 0 ? ` &nbsp;·&nbsp; <span class="torneo-u-66">${sobrantes} sin grupo</span>` : '')
+            + `</span>`;
+        if (btn) btn.disabled = false;
+    }
+}
+
+// ════════════════════════════════════════════════
+//  CONFIGURADOR — RE-SORTEO MANUAL
+// ════════════════════════════════════════════════
+function actualizarConfiguracionRemanual() {
+    const numGrupos  = parseInt(document.getElementById('recfg-num-grupos')?.value)   || 2;
+    const eqPorGrupo = parseInt(document.getElementById('recfg-eq-por-grupo')?.value) || 4;
+    const ngH = document.getElementById('remanual-num-grupos');
+    const epH = document.getElementById('remanual-eq-por-grupo');
+    if (ngH) ngH.value = numGrupos;
+    if (epH) epH.value = eqPorGrupo;
+    _mostrarFeedback('recfg-feedback', null, numGrupos, eqPorGrupo);
+    construirGrilla('grupos-remanual-container', 'formResortearManual', numGrupos, eqPorGrupo, 'remanual');
+}
+
+// ════════════════════════════════════════════════
+//  CONSTRUIR GRILLA MANUAL DINÁMICA
+// ════════════════════════════════════════════════
+function construirGrilla(containerId, formId, numGrupos, eqPorGrupo, prefix) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = '';
+    const equipos = window.EQUIPOS_TORNEO || [];
+
+    for (let i = 0; i < numGrupos; i++) {
+        const letra = LETRAS_GRUPOS[i];
+        const col   = document.createElement('div');
+        col.className = 'col-12 col-md-6';
+
+        let slotsHtml = '';
+        for (let s = 0; s < eqPorGrupo; s++) {
+            let options = `<option value="">— Equipo ${s + 1} —</option>`;
+            equipos.forEach(eq => {
+                options += `<option value="${eq.id}">${eq.nombre} · Ficha: ${eq.ficha}</option>`;
+            });
+            slotsHtml += `
+            <div class="mb-2">
+                <select name="grupo_${letra}[]"
+                        class="form-select form-control grupo-${prefix}-select-${letra} torneo-u-67"
+                        onchange="actualizarContadorGrilla('${prefix}', '${letra}', ${eqPorGrupo})">
+                    ${options}
+                </select>
+            </div>`;
+        }
+
+        col.innerHTML = `
+        <div class="grupo-card">
+            <div class="grupo-header">
+                <div class="grupo-badge">${letra}</div>
+                <div>
+                    <div class="text-white fw-bold">Grupo ${letra}</div>
+                    <div class="text-white-50 small" id="cnt-${prefix}-${letra}">0 / ${eqPorGrupo} equipos</div>
+                </div>
+            </div>
+            <div class="p-3">${slotsHtml}</div>
+        </div>`;
+        container.appendChild(col);
+    }
+}
+
+function actualizarContadorGrilla(prefix, letra, total) {
+    const sels   = document.querySelectorAll(`.grupo-${prefix}-select-${letra}`);
+    const filled = [...sels].filter(s => s.value).length;
+    const cnt    = document.getElementById(`cnt-${prefix}-${letra}`);
+    if (cnt) cnt.textContent = `${filled} / ${total} equipos`;
+}
+
+// ════════════════════════════════════════════════
+//  VALIDACIÓN MANUAL
+// ════════════════════════════════════════════════
+function _validarForm(formId, warnId, warnMsgId, numGruposInputId, eqPorGrupoInputId, prefix) {
+    const eqPorGrupo = parseInt(document.getElementById(eqPorGrupoInputId)?.value) || 4;
+    const numGrupos  = parseInt(document.getElementById(numGruposInputId)?.value)  || 2;
+    const valores    = [];
+    let   vacios     = 0;
+    for (let i = 0; i < numGrupos; i++) {
+        const letra = LETRAS_GRUPOS[i];
+        document.querySelectorAll(`.grupo-${prefix}-select-${letra}`).forEach(s => {
+            if (!s.value) vacios++;
+            else valores.push(s.value);
+        });
+    }
+    const warn    = document.getElementById(warnId);
+    const warnMsg = document.getElementById(warnMsgId);
+    if (vacios > 0) {
+        warn.classList.remove('d-none');
+        warnMsg.textContent = `Faltan ${vacios} equipo(s) por asignar.`;
+        return false;
+    }
+    if (valores.length !== new Set(valores).size) {
+        warn.classList.remove('d-none');
+        warnMsg.textContent = 'Un equipo está en más de un grupo.';
+        return false;
+    }
+    warn.classList.add('d-none');
+    return true;
+}
+
+function validarGruposManual() {
+    return _validarForm('formGruposManual', 'manual-warning', 'manual-warning-msg',
+                        'manual-num-grupos', 'manual-eq-por-grupo', 'manual');
+}
+
+function validarGruposRemanual() {
+    return _validarForm('formResortearManual', 'remanual-warning', 'remanual-warning-msg',
+                        'remanual-num-grupos', 'remanual-eq-por-grupo', 'remanual');
+}
+
+// ════════════════════════════════════════════════
+//  MODAL RESULTADO
+// ════════════════════════════════════════════════
+function abrirModalResultado(partidoId, local, visitante, fecha, hora,
+                              amarillasL, amarillasV, rojasL, rojasV, azulesL, azulesV, detallesSanciones,
+                              golesL, golesV, setsL, setsV, penalesL, penalesV, fase) {
+    document.getElementById('label-local').textContent          = local;
+    document.getElementById('label-visitante').textContent      = visitante;
+    document.getElementById('sets-label-local').textContent     = local;
+    document.getElementById('sets-label-visitante').textContent = visitante;
+    document.getElementById('penales-label-local').textContent = local;
+    document.getElementById('penales-label-visitante').textContent = visitante;
+    document.getElementById('modal-partido-nombres').textContent = local + ' vs ' + visitante;
+    document.getElementById('formResultado').action = '/interfichas/partido/' + partidoId + '/resultado/';
+    // Al editar, conserva el marcador visible y cargado para no sobrescribirlo vacío.
+    document.getElementById('goles-local').value     = golesL ?? '';
+    document.getElementById('goles-visitante').value = golesV ?? '';
+    document.getElementById('penales-local').value = penalesL ?? '';
+    document.getElementById('penales-visitante').value = penalesV ?? '';
+    // La fecha viene preasignada desde la programación; si el partido aún no tiene, se usa hoy (campo bloqueado)
+    const hoyISO = new Date().toLocaleDateString('en-CA');
+    document.getElementById('fecha-partido').value   = fecha || hoyISO;
+    document.getElementById('hora-partido').value    = hora  || '';
+    document.getElementById('amarillas-local').value    = amarillasL || 0;
+    document.getElementById('amarillas-visitante').value = amarillasV || 0;
+    document.getElementById('rojas-local').value         = rojasL    || 0;
+    document.getElementById('rojas-visitante').value     = rojasV    || 0;
+    marcarTarjetas();
+    const azL = document.getElementById('azules-local');
+    const azV = document.getElementById('azules-visitante');
+    if (azL) azL.value = azulesL || 0;
+    if (azV) azV.value = azulesV || 0;
+    document.getElementById('detalles-sanciones').value = detallesSanciones || '';
+
+    const esSet       = TIPO_MARCADOR === 'sets';
+    const esPuntos    = TIPO_MARCADOR === 'puntos';
+    const esGoles     = TIPO_MARCADOR === 'goles';
+    const esNoAplica  = TIPO_MARCADOR === 'no_aplica';
+    const esEliminatoria = ['cuartos', 'semifinal', 'final', 'tercer_puesto'].includes(fase);
+
+    // Mostrar/ocultar bloques según tipo
+    document.getElementById('bloque-normal').style.display    = (esSet || esNoAplica) ? 'none' : '';
+    document.getElementById('bloque-sets').style.display      = esSet ? '' : 'none';
+    document.getElementById('bloque-ajedrez').style.display   = esNoAplica ? '' : 'none';
+    document.getElementById('bloque-penales').style.display   = esGoles && esEliminatoria ? '' : 'none';
+    // torneo-u-43 lo oculta por CSS; usar "block" explícito para que fútbol/futsal sí lo muestre.
+    document.getElementById('bloque-sanciones').style.display = esGoles ? 'block' : 'none';
+
+    const NOMBRE_DISCIPLINA = "{{ torneo.disciplina.nombre_disciplina|escapejs }}";
+    const esFutsal = NOMBRE_DISCIPLINA.toLowerCase().includes('futsal') || NOMBRE_DISCIPLINA.toLowerCase().includes('fútsal');
+    const bloqueAzules = document.getElementById('bloque-azules');
+    if (bloqueAzules) bloqueAzules.style.display = esFutsal ? '' : 'none';
+
+    if (esNoAplica) {
+        document.getElementById('modal-tipo-label').textContent = 'Resultado (Ajedrez)';
+        document.getElementById('modal-icono').className = 'fas fa-chess text-warning me-2';
+        // Establecer nombres en las etiquetas de ajedrez
+        document.getElementById('ajedrez-label-local').textContent = local;
+        document.getElementById('ajedrez-label-visitante').textContent = visitante;
+        document.querySelectorAll('input[name="ganador_ajedrez"]').forEach(r => {
+            r.checked = false;
+            if (String(golesL) !== '' && String(golesV) !== '') {
+                r.checked = (r.value === 'local' && Number(golesL) > Number(golesV))
+                    || (r.value === 'visitante' && Number(golesV) > Number(golesL))
+                    || (r.value === 'empate' && Number(golesL) === Number(golesV));
+            }
+        });
+    } else if (esPuntos) {
+        document.getElementById('modal-tipo-label').textContent = 'Resultado (Puntos)';
+        document.getElementById('modal-icono').className = 'fas fa-basketball-ball text-warning me-2';
+    } else if (esSet) {
+        document.getElementById('modal-tipo-label').textContent = 'Resultado por Sets';
+        document.getElementById('modal-icono').className = 'fas fa-table-tennis text-info me-2';
+        numSets = 0;
+        document.getElementById('sets-container').innerHTML = '';
+        let locales = [], visitantes = [];
+        try { locales = JSON.parse(setsL || '[]'); } catch (e) {}
+        try { visitantes = JSON.parse(setsV || '[]'); } catch (e) {}
+        const cantidadSets = Math.max(locales.length, visitantes.length, 3);
+        for (let i = 0; i < cantidadSets; i++) {
+            agregarSet();
+            const fila = document.getElementById('sets-container').lastElementChild;
+            const campos = fila.querySelectorAll('input');
+            if (campos[0]) campos[0].value = locales[i] ?? '';
+            if (campos[1]) campos[1].value = visitantes[i] ?? '';
+        }
+    } else {
+        document.getElementById('modal-tipo-label').textContent = 'Resultado del Partido';
+        document.getElementById('modal-icono').className = 'fas fa-futbol text-success me-2';
+    }
+    new bootstrap.Modal(document.getElementById('modalResultado')).show();
+}
+
+function marcarTarjetas() {
+    ['amarillas-local', 'amarillas-visitante', 'rojas-local', 'rojas-visitante'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.toggle('tiene-valor', (parseInt(el.value, 10) || 0) > 0);
+    });
+}
+document.addEventListener('input', function (e) {
+    if (e.target && /^(amarillas|rojas)-(local|visitante)$/.test(e.target.id)) marcarTarjetas();
+});
+
+function agregarSet() {
+    numSets++;
+    const c   = document.getElementById('sets-container');
+    const row = document.createElement('div');
+    row.className = 'd-flex align-items-center gap-2 mb-2';
+    row.innerHTML = `
+        <small class="text-white-50 torneo-u-68">Set ${numSets}</small>
+        <input type="number" name="sets_local[]"     min="0" max="50" placeholder="0"
+               class="set-input form-control form-control-sm">
+        <span class="text-white-50 fw-bold">–</span>
+        <input type="number" name="sets_visitante[]" min="0" max="50" placeholder="0"
+               class="set-input form-control form-control-sm">
+        <button type="button" class="btn btn-sm btn-outline-danger border-0 ms-1"
+                onclick="this.closest('div').remove(); numSets--;">
+            <i class="fas fa-times"></i>
+        </button>`;
+    c.appendChild(row);
+}
+
+// ════════════════════════════════════════════════
+//  MODAL EDITAR EQUIPO & FILTRO TABLA DE EQUIPOS
+// ════════════════════════════════════════════════
+function filtrarTablaEquiposTorneo(texto) {
+    const filtro = (texto || '').toLowerCase().trim();
+    document.querySelectorAll('#tablaEquiposTorneo tbody tr.fila-equipo-gestion').forEach(fila => {
+        const match = !filtro || (fila.dataset.busqueda || '').includes(filtro);
+        fila.style.display = match ? '' : 'none';
+    });
+}
+
+function abrirEditarEquipo(id, nombre, capitan, ficha, programa) {
+    const torneoIniciado = {{ torneo.ha_iniciado|yesno:"true,false" }};
+    if (torneoIniciado) {
+        alert('Edición bloqueada: El torneo ya ha comenzado o se encuentra en curso.');
+        return;
+    }
+    document.getElementById('edit-equipo-nombre').value   = nombre;
+    document.getElementById('edit-equipo-capitan').value  = capitan;
+    document.getElementById('edit-equipo-ficha').value    = ficha;
+    document.getElementById('edit-equipo-programa').value = programa;
+    document.getElementById('formEditarEquipo').action    = '/interfichas/equipo/' + id + '/editar/';
+
+    const sel = document.getElementById('edit-equipo-pais-selector');
+    if (sel) {
+        let found = false;
+        for (let opt of sel.options) {
+            if (opt.value === nombre) { sel.value = nombre; found = true; break; }
+        }
+        if (!found) sel.value = '__custom__';
+    }
+    new bootstrap.Modal(document.getElementById('modalEditarEquipo')).show();
+}
+
+const paisSel = document.getElementById('edit-equipo-pais-selector');
+if (paisSel) {
+    paisSel.addEventListener('change', function() {
+        const nombreInput = document.getElementById('edit-equipo-nombre');
+        if (this.value && this.value !== '__custom__') {
+            nombreInput.value = this.value;
+        } else if (this.value === '__custom__') {
+            nombreInput.value = '';
+            nombreInput.focus();
+        }
+    });
+}
+
+// ════════════════════════════════════════════════
+//  INICIALIZAR AL CARGAR
+// ════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function () {
+    // Después de guardar/editar un partido, el servidor redirige a esta pestaña.
+    if (window.location.hash === '#pane-partidos') {
+        const partidosTab = document.getElementById('tab-partidos');
+        if (partidosTab && window.bootstrap && bootstrap.Tab) {
+            bootstrap.Tab.getOrCreateInstance(partidosTab).show();
+        }
+    }
+    // Primer sorteo
+    if (document.getElementById('cfg-num-grupos')) {
+        actualizarConfiguracion();
+    }
+    // Re-sorteo manual (si el panel ya existe)
+    if (document.getElementById('recfg-num-grupos')) {
+        actualizarConfiguracionRemanual();
+    }
+    // Re-sorteo manual: inicializar al abrir el panel
+    const btnPanel = document.querySelector('[onclick*="panel-resortear-manual"]');
+    if (btnPanel) {
+        btnPanel.addEventListener('click', function () {
+            setTimeout(function () {
+                if (document.getElementById('recfg-num-grupos')) {
+                    actualizarConfiguracionRemanual();
+                }
+            }, 50);
+        });
+    }
+});
+</script>
+{% endblock %}

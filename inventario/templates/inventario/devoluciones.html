@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Devoluciones - Gestión Deportiva{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/inventario_styles.css' %}">
+<style>
+    #panelNovedad { display: none; }
+
+    /* Highlight del select cuando viene preseleccionado */
+    .select-preselected {
+        border-color: #2ea043 !important;
+        box-shadow: 0 0 0 3px rgba(46,160,67,0.25) !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="main-container py-4">
+    <div class="container text-start">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            {% include 'partials/back_button.html' with back_url='inventario' back_label='Volver al Inventario' %}
+            <a href="{% url 'sanciones' %}" class="btn btn-outline-danger btn-sm fw-bold rounded-pill px-3 py-2">
+                <i class="fas fa-exclamation-triangle me-1"></i>Ver Sanciones
+            </a>
+        </div>
+
+        <header class="modulo-header inv-hero-header text-center mb-4">
+            <div class="inv-hero-icon inv-hero-icon-green">
+                <i class="fas fa-undo"></i>
+            </div>
+            <h2 class="fw-bold text-white mb-1">Módulo Devoluciones</h2>
+            <p class="text-white-50 mb-0">
+                {% if user.is_staff %}
+                    Gestión de devoluciones de todos los usuarios
+                {% else %}
+                    Registra la entrega de tus elementos prestados, <strong>{{ user.get_full_name|default:user.username }}</strong>
+                {% endif %}
+            </p>
+        </header>
+
+        <!-- ══════════════════════════════════════════
+             FORMULARIO DEVOLUCIÓN
+        ══════════════════════════════════════════ -->
+        {% if prestamos_activos %}
+        <section class="sport-card text-start mb-5">
+            <h5 class="fw-bold mb-4 text-success">
+                <i class="fas fa-hand-holding me-2"></i>Registrar Nueva Devolución
+            </h5>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="registrar_devolucion">
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-white-50">Préstamo a Devolver</label>
+                    <select name="prestamo" id="selectPrestamo" class="form-select custom-input" required>
+                        <option value="" disabled selected>-- Selecciona un préstamo activo --</option>
+                        {% for p in prestamos_activos %}
+                        <option value="{{ p.codigo_prestamo }}"
+                                data-cantidad="{{ p.cantidad_prestada }}"
+                                data-pendiente="{{ p.cantidad_pendiente }}"
+                                data-elemento="{{ p.elemento.tipo_maquina|default:'Elemento no identificado' }}"
+                                data-vence="{{ p.dia_devolucion|date:'d/m/Y' }}"
+                                data-usuario="{{ p.usuario.get_full_name }}">
+                            {% if user.is_staff %}
+                                #{{ p.codigo_prestamo }} — {{ p.usuario.get_full_name }} → {{ p.elemento.tipo_maquina|default:'Elemento no identificado' }}
+                                ({{ p.cantidad_prestada }} unid.; pendientes: {{ p.cantidad_pendiente }}) · Vence: {{ p.dia_devolucion|date:"d/m/Y" }}
+                            {% else %}
+                                #{{ p.codigo_prestamo }} — {{ p.elemento.tipo_maquina|default:'Elemento no identificado' }}
+                                ({{ p.cantidad_prestada }} unid.; pendientes: {{ p.cantidad_pendiente }}) · Vence: {{ p.dia_devolucion|date:"d/m/Y" }}
+                            {% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div id="infoPrestamo" class="alert small py-2 mb-3 border-0 dev-u-1">
+                    <i class="fas fa-info-circle text-info me-2"></i>
+                    {% if user.is_staff %}<span>Usuario: <strong id="infoUsuario"></strong> · </span>{% endif %}
+                    Elemento: <strong id="infoElemento"></strong> ·
+                    Pendiente por devolver: <strong id="infoCantidad"></strong> ·
+                    Fecha límite: <strong id="infoVence" class="text-warning"></strong>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold small text-white-50">Cantidad a Devolver <span class="text-danger">* (mínimo 1)</span></label>
+                        <input type="number" name="cantidad_devuelta" id="inputCantDevuelta"
+                               class="form-control custom-input input-entero-estricto" min="1" max="1" value="1" required placeholder="Mínimo 1">
+                        <small class="text-white-50 d-block mt-1">Máximo permitido para este préstamo: <strong id="maxCantDevuelta">1</strong></small>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold small text-white-50">Estado del Elemento</label>
+                        <select name="estado_elemento_devolucion" class="form-select custom-input" required>
+                            <option value="Bueno">Bueno</option>
+                            <option value="Regular">Regular</option>
+                            <option value="Malo">Malo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3 form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="checkNovedad" name="tiene_novedad">
+                    <label class="form-check-label fw-bold text-warning" for="checkNovedad">
+                        <i class="fas fa-exclamation-circle me-1"></i>¿El elemento tiene una novedad?
+                    </label>
+                </div>
+
+                <div id="panelNovedad" class="p-3 mb-3 dev-u-2">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-white-50">Tipo de Novedad</label>
+                        <select name="tipo_novedad_devolucion" id="tipoNovedadDevolucion" class="form-select custom-input">
+                            <option value="">Sin novedad</option>
+                            <option value="Daño">Daño</option>
+                            <option value="Pérdida">Pérdida</option>
+                            <option value="Suciedad">Suciedad</option>
+                            <option value="Desgaste">Desgaste</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                        <small class="text-danger mt-1 d-block">
+                            <i class="fas fa-info-circle me-1"></i>
+                            "Daño" o "Pérdida" generan una sanción automática de 30 días.
+                        </small>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small text-white-50">Observaciones</label>
+                        <textarea name="observaciones_devolucion" class="form-control custom-input" rows="3"
+                                  placeholder="Describe la novedad encontrada..." maxlength="500"></textarea>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success w-100 fw-bold py-2 mt-2 shadow-lg">
+                    <i class="fas fa-check-circle me-2"></i>CONFIRMAR DEVOLUCIÓN
+                </button>
+            </form>
+        </section>
+        {% else %}
+        <div class="alert text-center py-5 mb-5 dev-u-3">
+            <i class="fas fa-check-circle fa-3x text-success mb-3 d-block"></i>
+            <h5 class="text-white fw-bold">¡Sin préstamos activos!</h5>
+            <p class="text-white-50 mb-0">
+                {% if user.is_staff %}No hay préstamos pendientes de devolución.
+                {% else %}No tienes elementos pendientes de devolución.{% endif %}
+            </p>
+        </div>
+        {% endif %}
+
+        <!-- ══════════════════════════════════════════
+             HISTORIAL DE DEVOLUCIONES
+        ══════════════════════════════════════════ -->
+        <section class="sport-card text-start">
+            <h5 class="fw-bold mb-4 text-info">
+                <i class="fas fa-history me-2"></i>
+                {% if user.is_staff %}Historial General de Devoluciones{% else %}Mis Devoluciones{% endif %}
+            </h5>
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0 inv-mobile-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Préstamo</th>
+                            {% if user.is_staff %}<th>Usuario</th>{% endif %}
+                            <th>Elemento</th>
+                            <th>Cant.</th>
+                            <th>Fecha Dev.</th>
+                            <th>Estado Elem.</th>
+                            <th>Novedad</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in devoluciones %}
+                        <tr>
+                            <td data-label="#">{{ d.codigo_devolucion }}</td>
+                            <td data-label="Préstamo" class="text-info fw-bold">#{{ d.prestamo.codigo_prestamo }}</td>
+                            {% if user.is_staff %}
+                            <td data-label="Usuario">{{ d.prestamo.usuario.get_full_name|default:d.prestamo.usuario.username }}</td>
+                            {% endif %}
+                            <td data-label="Elemento">{{ d.prestamo.elemento.tipo_maquina|default:"Elemento no identificado" }}</td>
+                            <td data-label="Cant.">{{ d.cantidad_devuelta }}</td>
+                            <td data-label="Fecha Dev." class="text-warning">{{ d.fecha_devolucion|date:"d/m/Y" }}</td>
+                            <td data-label="Estado Elem.">
+                                <span class="badge-status
+                                    {% if d.estado_elemento_devolucion == 'Bueno' %}bg-success
+                                    {% elif d.estado_elemento_devolucion == 'Regular' %}bg-warning text-dark
+                                    {% else %}bg-danger{% endif %}">
+                                    {{ d.estado_elemento_devolucion }}
+                                </span>
+                            </td>
+                            <td data-label="Novedad">
+                                {% if d.tiene_novedad %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-exclamation me-1"></i>{{ d.tipo_novedad_devolucion|default:"Sí" }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-white-50 small">Sin novedad</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="{% if user.is_staff %}8{% else %}7{% endif %}" class="text-center py-4 text-white-50">
+                                No hay devoluciones registradas aún.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ══════════════════════════════════════════════════════════
+   HELPER — rellena el panel de info con los datos del option
+══════════════════════════════════════════════════════════ */
+function actualizarInfoPrestamo(opt) {
+    if (!opt || !opt.value) return;
+    const pendiente = parseInt(opt.dataset.pendiente || opt.dataset.cantidad, 10) || 1;
+    document.getElementById('infoElemento').textContent = opt.dataset.elemento;
+    document.getElementById('infoCantidad').textContent = pendiente;
+    document.getElementById('infoVence').textContent    = opt.dataset.vence;
+    const inputCantidad = document.getElementById('inputCantDevuelta');
+    inputCantidad.max = pendiente;
+    inputCantidad.value = 1;
+    document.getElementById('maxCantDevuelta').textContent = pendiente;
+    document.getElementById('infoPrestamo').style.display = 'block';
+
+    const infoUsuario = document.getElementById('infoUsuario');
+    if (infoUsuario) infoUsuario.textContent = opt.dataset.usuario || '';
+}
+
+/* ══════════════════════════════════════════════════════════
+   LISTENER — cambio manual en el select
+══════════════════════════════════════════════════════════ */
+const selectPrestamo = document.getElementById('selectPrestamo');
+if (selectPrestamo) {
+    selectPrestamo.addEventListener('change', function () {
+        actualizarInfoPrestamo(this.options[this.selectedIndex]);
+        this.classList.remove('select-preselected');
+    });
+}
+
+/* ══════════════════════════════════════════════════════════
+   PRESELECCIÓN AUTOMÁTICA — lee ?prestamo=X de la URL
+   Se ejecuta cuando el DOM está listo
+══════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', function () {
+    if (!selectPrestamo) return;
+
+    const params     = new URLSearchParams(window.location.search);
+    const prestamoId = params.get('prestamo');
+    if (!prestamoId) return;
+
+    // Buscar la opción que coincide con el código de préstamo
+    let found = false;
+    for (let i = 0; i < selectPrestamo.options.length; i++) {
+        if (selectPrestamo.options[i].value == prestamoId) {
+            selectPrestamo.selectedIndex = i;
+            actualizarInfoPrestamo(selectPrestamo.options[i]);
+
+            // Resaltar visualmente que fue preseleccionado
+            selectPrestamo.classList.add('select-preselected');
+
+            // Scroll suave al formulario
+            selectPrestamo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            found = true;
+            break;
+        }
+    }
+
+    // Si el préstamo no está en los activos (ya devuelto), mostrar aviso
+    if (!found) {
+        const aviso = document.createElement('div');
+        aviso.className = 'alert alert-warning small py-2 mt-2';
+        aviso.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>El préstamo <strong>#' + prestamoId + '</strong> ya fue devuelto o no existe.';
+        selectPrestamo.parentNode.appendChild(aviso);
+    }
+});
+
+/* ══════════════════════════════════════════════════════════
+   PANEL NOVEDAD — mostrar/ocultar
+══════════════════════════════════════════════════════════ */
+document.getElementById('checkNovedad').addEventListener('change', function () {
+    document.getElementById('panelNovedad').style.display = this.checked ? 'block' : 'none';
+    document.getElementById('tipoNovedadDevolucion').required = this.checked;
+});
+</script>
+{% endblock %}

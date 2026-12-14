@@ -1,0 +1,1007 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Inicio - Gestión Deportiva SENA{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/inicio_styles.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<!-- AVISOS Y ACCESOS RÁPIDOS -->
+<div class="ticker-bar" aria-label="Avisos de Sports-Max">
+  <div class="ticker-inner">
+    <span>Consulta los torneos <b class="ticker-sep">•</b> Revisa la disponibilidad del gimnasio <b class="ticker-sep">•</b> Explora los implementos deportivos <b class="ticker-sep">•</b> Descubre hábitos saludables <b class="ticker-sep">•</b></span>
+    <span aria-hidden="true">Consulta los torneos <b class="ticker-sep">•</b> Revisa la disponibilidad del gimnasio <b class="ticker-sep">•</b> Explora los implementos deportivos <b class="ticker-sep">•</b> Descubre hábitos saludables <b class="ticker-sep">•</b></span>
+  </div>
+</div>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-bg" style="background-image: url('{% static 'img/hero_bg.png' %}'); background-size: cover; background-position: center;"></div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">
+      <i class="fas fa-circle"></i> SENA — Centro Minero
+    </div>
+    <h1 class="hero-title">
+      Sistema de<br>
+      <span class="accent">Futbol</span><br>
+      <span class="outline">Deportiva</span>
+    </h1>
+    <p class="hero-sub">
+      Desarrolla tu potencial deportivo mientras te formas profesionalmente. Accede a recursos, inscríbete en torneos y reserva instalaciones.
+    </p>
+    <div class="hero-cta">
+      {% if not user.is_authenticated %}
+        <button class="btn-primary-sport" data-bs-toggle="modal" data-bs-target="#modalForm">
+          <i class="fas fa-sign-in-alt"></i> Acceder al sistema
+        </button>
+        <button class="btn-outline-sport" data-bs-toggle="modal" data-bs-target="#modalForm" onclick="setTimeout(()=>document.getElementById('register-tab').click(),300)">
+          <i class="fas fa-user-plus"></i> Registrarse
+        </button>
+      {% elif user.is_staff or user.is_superuser %}
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+          <a href="{% url 'perfil' %}" class="btn-primary-sport">
+            <i class="fas fa-user-shield me-2"></i> Mi Perfil Admin
+          </a>
+          <a href="{% url 'gestionar_usuarios' %}" class="btn-outline-sport">
+            <i class="fas fa-users-cog me-2"></i> Gestionar Usuarios
+          </a>
+          <a href="{% url 'auditoria_sistema' %}" class="btn-outline-sport">
+            <i class="fas fa-clipboard-list me-2"></i> Auditoría del Sistema
+          </a>
+          <a href="{% url 'gestionar_backups' %}" class="btn-outline-sport">
+            <i class="fas fa-database me-2"></i> Copias de Seguridad
+          </a>
+        </div>
+      {% else %}
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+          <a href="{% url 'perfil' %}" class="btn-primary-sport">
+            <i class="fas fa-tachometer-alt me-2"></i> Mi Perfil Aprendiz
+          </a>
+          <a href="{% url 'gimnasio' %}" class="btn-outline-sport">
+            <i class="fas fa-dumbbell me-2"></i> Entrenar en Gimnasio
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<!-- PRÓXIMO EVENTO -->
+<section class="countdown-strip" aria-labelledby="next-event-title">
+  <div class="countdown-event-copy">
+    <div class="countdown-label"><i class="fas fa-calendar-alt" aria-hidden="true"></i> Agenda deportiva</div>
+    {% if proximo_evento %}
+      <h2 class="countdown-title" id="next-event-title">{{ proximo_evento.nombre }}</h2>
+      <p class="countdown-meta"><i class="far fa-clock" aria-hidden="true"></i> {{ proximo_evento.fecha_legible }}{% if proximo_evento.lugar %}<span aria-hidden="true"> · </span><i class="fas fa-map-marker-alt" aria-hidden="true"></i> {{ proximo_evento.lugar }}{% endif %}</p>
+    {% else %}
+      <h2 class="countdown-title" id="next-event-title">Tu próxima actividad empieza aquí</h2>
+      <p class="countdown-meta">Explora los torneos para consultar fechas y actividades programadas.</p>
+    {% endif %}
+  </div>
+  {% if proximo_evento %}
+    <div class="countdown-units" data-countdown="{{ proximo_evento.fecha_iso }}" aria-label="Tiempo restante para el próximo evento">
+      <div class="countdown-box"><span class="countdown-num" data-unit="days">—</span><span class="countdown-unit">días</span></div>
+      <div class="countdown-sep" aria-hidden="true">:</div>
+      <div class="countdown-box"><span class="countdown-num" data-unit="hours">—</span><span class="countdown-unit">horas</span></div>
+      <div class="countdown-sep" aria-hidden="true">:</div>
+      <div class="countdown-box"><span class="countdown-num" data-unit="minutes">—</span><span class="countdown-unit">min</span></div>
+      <div class="countdown-sep" aria-hidden="true">:</div>
+      <div class="countdown-box"><span class="countdown-num" data-unit="seconds">—</span><span class="countdown-unit">seg</span></div>
+    </div>
+  {% else %}
+    <a class="countdown-cta" href="{% url 'interfichas' %}">Ver torneos <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+  {% endif %}
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <span class="stat-num">{{ stats.equipos_inscritos }}</span>
+    <span class="stat-label">Equipos inscritos</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num">{{ stats.disciplinas_activas }}</span>
+    <span class="stat-label">Disciplinas activas</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num">{{ stats.total_aprendices }}</span>
+    <span class="stat-label">Aprendices</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num">{{ stats.jornadas_jugadas }}</span>
+    <span class="stat-label">Jornadas jugadas</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num">{{ stats.escenarios_deportivos }}</span>
+    <span class="stat-label">Escenarios deportivos</span>
+  </div>
+</div>
+
+<!-- DISCIPLINAS -->
+<section>
+  <div class="section-title">Disciplinas</div>
+  <p class="section-sub">Actividades disponibles para todos los aprendices del centro de formación.</p>
+
+  <div class="sports-grid">
+    <div class="sport-card">
+      <div class="sport-card-bg ini-u-3" style="background-image: url('{% static 'img/sports_soccer.png' %}');"></div>
+      <div class="sport-card-overlay"></div>
+      <div class="sport-card-num">01</div>
+      <div class="sport-card-content">
+        <span class="sport-badge">Popular</span>
+        <div class="sport-card-title">Futsal / Fútbol</div>
+        <p class="sport-card-desc">Torneos inter-fichas e inter-centros. Desarrolla trabajo en equipo y liderazgo.</p>
+        <div class="sport-card-arrow"><i class="fas fa-arrow-right"></i></div>
+      </div>
+    </div>
+    <div class="sport-card">
+      <div class="sport-card-bg ini-u-4" style="background-image: url('{% static 'img/sports_basketball.png' %}');"></div>
+      <div class="sport-card-overlay"></div>
+      <div class="sport-card-num">02</div>
+      <div class="sport-card-content">
+        <span class="sport-badge">Inscripciones abiertas</span>
+        <div class="sport-card-title">Baloncesto</div>
+        <p class="sport-card-desc">Competencias en nuestras canchas. Mejora tu técnica, agilidad y estrategia.</p>
+        <div class="sport-card-arrow"><i class="fas fa-arrow-right"></i></div>
+      </div>
+    </div>
+    <div class="sport-card">
+      <div class="sport-card-bg ini-u-5" style="background-image: url('{% static 'img/sports_volleyball.png' %}');"></div>
+      <div class="sport-card-overlay"></div>
+      <div class="sport-card-num">03</div>
+      <div class="sport-card-content">
+        <span class="sport-badge">Mixto</span>
+        <div class="sport-card-title">Voleibol</div>
+        <p class="sport-card-desc">Torneos mixtos. Fortalece tu coordinación y reflejos en cada partido.</p>
+        <div class="sport-card-arrow"><i class="fas fa-arrow-right"></i></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICIOS -->
+<section>
+  <h2 class="section-title">¿Qué encontrarás<br>aquí?</h2>
+  <p class="section-sub">Gestiona tu vida deportiva de forma integral desde una sola plataforma.</p>
+
+  <div class="services-grid">
+    <div class="service-card">
+      <div class="service-icon"><i class="fas fa-trophy"></i></div>
+      <h3 class="service-title">Torneos Inter-Fichas</h3>
+      <p class="service-desc">Consulta los torneos disponibles, revisa sus equipos y encuentra información de los partidos.</p>
+      <a href="{% url 'interfichas' %}" class="service-link" aria-label="Explorar torneos Inter-Fichas">Explorar torneos <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><i class="fas fa-calendar-check"></i></div>
+      <h3 class="service-title">Gimnasio</h3>
+      <p class="service-desc">Consulta la disponibilidad del gimnasio y gestiona tus reservas de entrenamiento.</p>
+      <a href="{% url 'gimnasio' %}" class="service-link" aria-label="Consultar y reservar en el gimnasio">Consultar disponibilidad <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><i class="fas fa-chart-line"></i></div>
+      <h3 class="service-title">Préstamo de implementos</h3>
+      <p class="service-desc">Explora el inventario deportivo y consulta los implementos disponibles para préstamo.</p>
+      <a href="{% url 'inventario' %}" class="service-link" aria-label="Consultar inventario deportivo">Consultar inventario <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><i class="fas fa-bell"></i></div>
+      <h3 class="service-title">Hábitos saludables</h3>
+      <p class="service-desc">Accede a rutinas, consejos de bienestar y herramientas para seguir tu progreso.</p>
+      <a href="{% url 'habitos:inicio' %}" class="service-link" aria-label="Explorar hábitos saludables">Explorar bienestar <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+    </div>
+  </div>
+</section>
+
+<!-- CÓMO FUNCIONA -->
+<section class="ini-u-6">
+  <h2 class="section-title">¿Cómo<br>funciona?</h2>
+  <p class="section-sub">En tres pasos estás dentro del sistema y aprovechando todos los recursos deportivos del SENA.</p>
+
+  <div class="ini-u-7">
+
+    <div class="how-step fade-in-up ini-u-8">
+      <div class="ini-u-9">
+        <div class="ini-u-10">
+          <span class="ini-u-11">01</span>
+        </div>
+        <div class="ini-u-12"></div>
+      </div>
+      <h3 class="ini-u-13">Créate una cuenta</h3>
+      <p class="ini-u-14">Regístrate con tu número de documento y datos SENA. Puedes escanear tu carnet para llenar el formulario automáticamente.</p>
+    </div>
+
+    <div class="how-step fade-in-up ini-u-15">
+      <div class="ini-u-16">
+        <div class="ini-u-17">
+          <span class="ini-u-18">02</span>
+        </div>
+        <div class="ini-u-19"></div>
+      </div>
+      <h3 class="ini-u-20">Accede a tu módulo</h3>
+      <p class="ini-u-21">Desde tu perfil accede al gimnasio, inventario de implementos, torneos inter-fichas o las competencias inter-centros.</p>
+    </div>
+
+    <div class="how-step fade-in-up ini-u-22">
+      <div class="ini-u-23">
+        <div class="ini-u-24">
+          <span class="ini-u-25">03</span>
+        </div>
+        <div class="ini-u-26"></div>
+      </div>
+      <h3 class="ini-u-27">Participa y compite</h3>
+      <p class="ini-u-28">Inscribe tu equipo, reserva el gimnasio, solicita implementos y sigue tu historial deportivo en tiempo real.</p>
+    </div>
+
+    <div class="how-step fade-in-up ini-u-29">
+      <div class="ini-u-30">
+        <div class="ini-u-31">
+          <i class="fas fa-robot ini-u-32"></i>
+        </div>
+        <div class="ini-u-33"></div>
+      </div>
+      <h3 class="ini-u-34">Pregúntale a Tux</h3>
+      <p class="ini-u-35">Nuestro asistente IA responde tus preguntas sobre horarios, disponibilidad y torneos sin depender de internet externo.</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- MODAL AUTENTICACIÓN -->
+<div class="modal fade" id="modalForm" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content custom-modal">
+      <div class="modal-header border-0 pb-2 d-flex align-items-center justify-content-between">
+        <h5 class="modal-title fw-bolder text-white fs-4 ini-u-36 mb-0">
+          <i class="fas fa-shield-alt me-2 ini-u-37"></i>Acceso al sistema
+        </h5>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="auth-theme-toggle-btn" data-smax-theme-toggle="true" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Cambiar Modo Claro / Oscuro" aria-label="Cambiar Modo Claro / Oscuro">
+            <i class="fas fa-moon smax-theme-sync-icon"></i>
+          </button>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+      </div>
+      <div class="modal-body pt-2">
+        <ul class="nav nav-pills nav-fill mb-4 gap-2" id="authTabs" role="tablist">
+          <li class="nav-item">
+            <button class="nav-link active fw-bold" id="login-tab" data-bs-toggle="pill" data-bs-target="#loginPanel" type="button" role="tab">
+              <i class="fas fa-sign-in-alt me-1"></i> Iniciar Sesión
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link fw-bold" id="register-tab" data-bs-toggle="pill" data-bs-target="#registerPanel" type="button" role="tab">
+              <i class="fas fa-user-plus me-1"></i> Registrarse
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content" id="authTabsContent">
+          <!-- LOGIN -->
+          <div class="tab-pane fade show active" id="loginPanel" role="tabpanel">
+            <form id="loginForm" action="{% url 'login' %}" method="POST" novalidate class="px-2 py-3">
+              {% csrf_token %}
+              <div class="mb-4">
+                <label class="form-label fw-semibold text-white small text-uppercase ini-u-38">Número de Documento o Usuario</label>
+                <div class="input-group has-validation">
+                  <span class="input-group-text bg-transparent custom-input ini-u-39"><i class="fas fa-user-circle text-white-50"></i></span>
+                  <input type="text" name="username" id="login_username" class="form-control custom-input" placeholder="Ej: 1052345678" required maxlength="10" autocomplete="username">
+                  <div class="invalid-feedback text-danger small mt-1" id="err_login_username"></div>
+                </div>
+              </div>
+              <div class="mb-4">
+                <label class="form-label fw-semibold text-white small text-uppercase ini-u-41">Contraseña</label>
+                <div class="input-group has-validation">
+                  <span class="input-group-text bg-transparent custom-input ini-u-42"><i class="fas fa-lock text-white-50"></i></span>
+                  <input type="password" id="id_password" name="password" class="form-control custom-input" placeholder="Tu contraseña secreta" required minlength="8" maxlength="128" autocomplete="current-password">
+                  <button class="btn btn-outline-secondary custom-input ini-u-44" type="button" id="togglePassword">
+                    <i class="fas fa-eye text-white-50"></i>
+                  </button>
+                  <div class="invalid-feedback text-danger small mt-1" id="err_id_password"></div>
+                </div>
+                <div class="text-end mt-3">
+                  <a href="{% url 'password_reset' %}" class="small text-decoration-none fw-bold ini-u-45">¿Olvidaste tu contraseña?</a>
+                </div>
+              </div>
+              <div id="loginAlert" class="alert d-none" role="alert"></div>
+              <button type="submit" class="btn w-100 py-3 mt-2 fw-bold text-uppercase text-white ini-u-46">Ingresar al sistema</button>
+              <div class="text-center mt-3">
+                <small class="text-white-50" style="font-size: 0.75rem;">
+                  Al ingresar aceptas nuestra <a href="{% url 'politica_privacidad' %}" target="_blank" class="text-success text-decoration-underline">Política de Datos (Habeas Data)</a> y los <a href="{% url 'terminos_condiciones' %}" target="_blank" class="text-success text-decoration-underline">Términos de Uso</a>.
+                </small>
+              </div>
+            </form>
+          </div>
+
+          <!-- REGISTRO -->
+          <div class="tab-pane fade" id="registerPanel" role="tabpanel">
+            <form id="registerForm" action="{% url 'registro' %}" method="POST" novalidate class="px-2 py-3">
+              {% csrf_token %}
+
+              <!-- ══ ESCÁNER DE CARNET SENA ══ -->
+              <button type="button" class="scanner-btn" id="btnAbrirScanner">
+                <i class="fas fa-qrcode fa-lg"></i>
+                <span>Escanear carnet SENA con cámara</span>
+              </button>
+
+              <!-- Badge de verificación -->
+              <div class="sena-verified-badge" id="senaVerifiedBadge">
+                <div class="badge-icon"><i class="fas fa-check text-white"></i></div>
+                <div class="badge-text">
+                  <span id="senaVerifiedNombre">Aprendiz verificado</span>
+                  <small id="senaVerifiedFicha">Ficha SENA detectada</small>
+                </div>
+                <i class="fas fa-shield-alt ini-u-47"></i>
+              </div>
+
+              <!-- Visor de cámara -->
+              <div id="scannerWrapper">
+                <video id="scannerVideo" autoplay playsinline muted></video>
+                <canvas id="scannerCanvas"></canvas>
+                <!-- Mira visual -->
+                <div class="scan-reticle">
+                  <span class="reticle-corner rc-tl"></span>
+                  <span class="reticle-corner rc-tr"></span>
+                  <span class="reticle-corner rc-bl"></span>
+                  <span class="reticle-corner rc-br"></span>
+                  <div class="scan-line"></div>
+                </div>
+                <div id="scanStatus">Apunta al código QR o de barras del carnet</div>
+                <!-- Spinner mientras arranca la cámara -->
+                <div id="scannerLoader">
+                  <div class="spinner-ring"></div>
+                  <div class="loader-text">Iniciando cámara...</div>
+                </div>
+                <button id="btnCambiarCamara" type="button" title="Cambiar cámara (delantera/trasera)">
+                  <i class="fas fa-camera-rotate"></i>
+                </button>
+                <button id="btnCerrarScanner" type="button" title="Cerrar cámara">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+
+              <!-- ══════════════════════════════ -->
+
+              <div class="row g-4">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold text-white small text-uppercase ini-u-48">Tipo Documento <span class="text-danger">*</span></label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text bg-transparent custom-input ini-u-49"><i class="fas fa-id-card-alt text-white-50"></i></span>
+                    <select class="form-select custom-input" name="tipo_documento" id="id_tipo_documento" required>
+                      <option value="" selected disabled>-- Selecciona --</option>
+                      <option value="CC">Cédula de Ciudadanía</option>
+                      <option value="TI">Tarjeta de Identidad</option>
+                      <option value="CE">Cédula de Extranjería</option>
+                      <option value="PA">Pasaporte</option>
+                    </select>
+                    <div class="invalid-feedback text-danger small mt-1" id="err_tipo_documento"></div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold text-white small text-uppercase ini-u-51">Número Documento <span class="text-danger">*</span></label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text bg-transparent custom-input ini-u-52"><i class="fas fa-hashtag text-white-50"></i></span>
+                    <input type="text" class="form-control custom-input" name="numero_documento" id="id_numero_documento" required minlength="7" maxlength="10" pattern="[0-9]{7,10}" placeholder="Ej: 1052345678" autocomplete="username">
+                    <div class="invalid-feedback text-danger small mt-1" id="err_numero_documento"></div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold text-white small text-uppercase ini-u-54">Nombres <span class="text-danger">*</span></label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text bg-transparent custom-input ini-u-55"><i class="fas fa-user text-white-50"></i></span>
+                    <input type="text" class="form-control custom-input text-capitalize" name="nombres" id="id_nombres" required minlength="2" maxlength="100" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" inputmode="text" placeholder="Tus nombres" autocomplete="given-name">
+                    <div class="invalid-feedback text-danger small mt-1" id="err_nombres"></div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold text-white small text-uppercase ini-u-57">Apellidos <span class="text-danger">*</span></label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text bg-transparent custom-input ini-u-58"><i class="fas fa-user text-white-50"></i></span>
+                    <input type="text" class="form-control custom-input text-capitalize" name="apellidos" id="id_apellidos" required minlength="2" maxlength="100" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" inputmode="text" placeholder="Tus apellidos" autocomplete="family-name">
+                    <div class="invalid-feedback text-danger small mt-1" id="err_apellidos"></div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold text-white small text-uppercase ini-u-60">Género <span class="text-danger">*</span></label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text bg-transparent custom-input ini-u-61"><i class="fas fa-venus-mars text-white-50"></i></span>
+                    <select class="form-select custom-input" name="genero" id="id_genero" required>
+                      <option value="" selected disabled>-- Selecciona --</option>
+                      <option value="M">Masculino</option>
+                      <option value="F">Femenino</option>
+                      <option value="O">Otro</option>
+                      <option value="NR">Prefiero no decirlo</option>
+                    </select>
+                    <div class="invalid-feedback text-danger small mt-1" id="err_genero"></div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold text-white small text-uppercase ini-u-63">Teléfono <span class="text-danger">*</span></label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text bg-transparent custom-input ini-u-64"><i class="fas fa-phone text-white-50"></i></span>
+                    <input type="tel" class="form-control custom-input" name="telefono" id="id_telefono" required minlength="10" maxlength="10" pattern="3[0-9]{9}" inputmode="numeric" placeholder="Ej: 3101234567" autocomplete="tel">
+                    <div class="invalid-feedback text-danger small mt-1" id="err_telefono"></div>
+                  </div>
+                </div>
+                <div class="col-md-12">
+                  <label class="form-label fw-semibold text-white small text-uppercase ini-u-66">Programa de Formación <span class="text-danger">*</span></label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text bg-transparent custom-input ini-u-67"><i class="fas fa-graduation-cap text-white-50"></i></span>
+                    <select class="form-select custom-input" name="programa_formacion" id="id_programa_formacion" required>
+                      <option value="" selected disabled>-- Selecciona tu programa --</option>
+                      {% for programa in programas_formacion %}
+                      <option value="{{ programa.codigo }}">{{ programa.nombre }}</option>
+                      {% endfor %}
+                    </select>
+                    <div class="invalid-feedback text-danger small mt-1" id="err_programa_formacion"></div>
+                  </div>
+                </div>
+                <div class="col-md-12">
+                  <label class="form-label fw-semibold text-white small text-uppercase ini-u-69">Correo Electrónico <span class="text-danger">*</span></label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text bg-transparent custom-input ini-u-70"><i class="fas fa-envelope text-white-50"></i></span>
+                    <input type="email" class="form-control custom-input" name="email" id="id_email" required maxlength="100" placeholder="ejemplo@sena.edu.co" autocomplete="email">
+                    <div class="invalid-feedback text-danger small mt-1" id="err_email"></div>
+                  </div>
+                </div>
+                <div class="col-md-12">
+                  <label class="form-label fw-semibold text-white small text-uppercase ini-u-72">Número de Ficha <span class="text-danger">*</span></label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text bg-transparent custom-input ini-u-73"><i class="fas fa-users text-white-50"></i></span>
+                    <input type="text" class="form-control custom-input" name="ficha" id="id_ficha" required minlength="7" maxlength="7" pattern="[0-9]{7}" placeholder="Ej: 2826489" autocomplete="off">
+                    <div class="invalid-feedback text-danger small mt-1" id="err_ficha"></div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label fw-semibold text-white small text-uppercase ini-u-75 mb-0">Contraseña <span class="text-danger">*</span></label>
+                    <button type="button" class="btn btn-link text-decoration-none btn-sm p-0 mb-0 btn-sugerir-clave" id="btnSugerirClave">
+                      <i class="fas fa-magic me-1"></i>Sugerir clave
+                    </button>
+                  </div>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text bg-transparent custom-input ini-u-76"><i class="fas fa-lock text-white-50"></i></span>
+                    <input type="password" name="contrasena" id="id_contrasena" class="form-control custom-input" placeholder="Mínimo 8 caracteres seguros" required minlength="8" maxlength="128" autocomplete="new-password">
+                    <button class="btn btn-outline-secondary custom-input" type="button" id="togglePassword2"><i class="fas fa-eye text-white-50"></i></button>
+                    <div class="invalid-feedback text-danger small mt-1" id="err_contrasena"></div>
+                  </div>
+                  <div class="progress mt-2 ini-u-79">
+                    <div id="passwordStrengthBar" class="progress-bar" role="progressbar"></div>
+                  </div>
+                  <small id="passwordStrengthText" class="text-white-50"></small>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold text-white small text-uppercase ini-u-81">Confirmar Clave <span class="text-danger">*</span></label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text bg-transparent custom-input ini-u-82"><i class="fas fa-check-circle text-white-50"></i></span>
+                    <input type="password" name="confirmar_contrasena" id="confirmarContrasena" class="form-control custom-input" placeholder="Repite tu contraseña" required minlength="8" maxlength="128" autocomplete="new-password">
+                    <button class="btn btn-outline-secondary custom-input" type="button" id="togglePassword3"><i class="fas fa-eye text-white-50"></i></button>
+                    <div class="invalid-feedback text-danger small mt-1" id="err_confirmar_contrasena"></div>
+                  </div>
+                </div>
+                <div class="col-12 mt-3 text-start">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="checkHabeasData" name="acepta_terminos" required>
+                    <label class="form-check-label small text-white-50" for="checkHabeasData" style="font-size: 0.78rem;">
+                      Declaro que he leído y acepto la <a href="{% url 'politica_privacidad' %}" target="_blank" class="text-success fw-bold text-decoration-underline">Política de Tratamiento de Datos Personales (Habeas Data Ley 1581)</a> y los <a href="{% url 'terminos_condiciones' %}" target="_blank" class="text-success fw-bold text-decoration-underline">Términos y Condiciones</a> del SENA. <span class="text-danger">*</span>
+                    </label>
+                    <div class="invalid-feedback text-danger small mt-1" id="err_habeas_data">Debes aceptar los términos y tratamiento de datos para continuar.</div>
+                  </div>
+                </div>
+              </div>
+              <div id="registerAlert" class="alert d-none mt-4" role="alert"></div>
+              <button type="submit" id="btnSubmitRegistro" class="btn w-100 py-3 mt-4 fw-bold text-uppercase text-white ini-u-85">
+                <span id="btnRegistroText">Finalizar Registro</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CUENTA BLOQUEADA -->
+<div class="modal fade" id="modalCuentaBloqueada" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-white ini-u-86">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold"><i class="fas fa-lock text-danger me-2"></i>CUENTA BLOQUEADA</h5>
+      </div>
+      <div class="modal-body text-center py-4">
+        <i class="fas fa-shield-alt fa-4x mb-3 ini-u-87"></i>
+        <p id="msgBloqueo" class="mb-4 ini-u-88"></p>
+        <p class="small text-white-50 mb-4">Selecciona una opción para continuar:</p>
+        <div class="d-grid gap-3">
+          <a href="mailto:soporte@sena.edu.co?subject=Desbloqueo%20de%20cuenta" 
+             class="btn btn-outline-warning fw-bold py-3">
+            <i class="fas fa-headset me-2"></i>CONTACTAR SOPORTE TÉCNICO
+          </a>
+          <button type="button" class="btn fw-bold py-3 ini-u-89"
+                  data-bs-dismiss="modal"
+                  data-bs-toggle="modal" data-bs-target="#modalDesbloqueoUrgente">
+            <i class="fas fa-user-shield me-2"></i>DESBLOQUEO URGENTE (DATOS PERSONALES)
+          </button>
+          <button type="button" class="btn btn-sm btn-cerrar-bloqueo" data-bs-dismiss="modal">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DESBLOQUEO URGENTE POR DATOS PERSONALES -->
+<div class="modal fade" id="modalDesbloqueoUrgente" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-white ini-u-90">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold"><i class="fas fa-user-shield me-2 ini-u-91"></i>VERIFICACIÓN DE IDENTIDAD</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-white-50 small mb-4">Ingresa tus datos de registro para verificar tu identidad y desbloquear tu cuenta.</p>
+        <div id="alertDesbloqueo" class="alert d-none mb-3"></div>
+        <form id="formDesbloqueoUrgente">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-white-50">NÚMERO DE DOCUMENTO</label>
+            <input type="text" name="numero_documento" class="form-control custom-input" required minlength="7" maxlength="10" pattern="[0-9]{7,10}" placeholder="Ej: 1052345678">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-white-50">CORREO ELECTRÓNICO</label>
+            <input type="email" name="email" class="form-control custom-input" required maxlength="100">
+          </div>
+          <div class="mb-4">
+            <label class="form-label small fw-bold text-white-50">TELÉFONO REGISTRADO</label>
+            <input type="tel" name="telefono" class="form-control custom-input" required minlength="10" maxlength="10" pattern="3[0-9]{9}" inputmode="numeric" placeholder="Ej: 3001234567">
+          </div>
+          <button type="submit" class="btn w-100 py-3 fw-bold text-white ini-u-92">
+            <i class="fas fa-unlock me-2"></i>VERIFICAR Y DESBLOQUEAR
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- ZXing (Códigos de barras 1D Code128/Code39/PDF417) + jsQR (Códigos QR) Local -->
+<script src="{% static 'vendor/zxing/zxing.min.js' %}"></script>
+<script src="{% static 'vendor/jsqr/jsQR.js' %}"></script>
+<script src="{% static 'js/inicio.js' %}"></script>
+<script>
+/* ═══════════════════════════════════════════════════════════
+   MÓDULO: ESCÁNER DE CARNET SENA MULTIFORMATO (1D & 2D)
+   ═══════════════════════════════════════════════════════════ */
+(function () {
+
+  /* ── Referencias DOM ── */
+  const btnAbrir    = document.getElementById('btnAbrirScanner');
+  const btnCerrar   = document.getElementById('btnCerrarScanner');
+  const btnCambiar  = document.getElementById('btnCambiarCamara');
+  const wrapper     = document.getElementById('scannerWrapper');
+  const video       = document.getElementById('scannerVideo');
+  const canvas      = document.getElementById('scannerCanvas');
+  const statusEl    = document.getElementById('scanStatus');
+  const loaderEl    = document.getElementById('scannerLoader');
+  const badgeEl     = document.getElementById('senaVerifiedBadge');
+  const badgeNombre = document.getElementById('senaVerifiedNombre');
+  const badgeFicha  = document.getElementById('senaVerifiedFicha');
+
+  let streamActivo   = null;
+  let animFrame      = null;
+  let escaneando     = false;
+  let camaraTrasera  = true;
+  let zxingReader    = null;
+
+  /* Inicializar decodificador ZXing para barras 1D (Code128, Code39, PDF417) */
+  if (typeof ZXing !== 'undefined') {
+    try {
+      zxingReader = new ZXing.BrowserMultiFormatReader();
+    } catch (e) {
+      console.warn('ZXing Reader no disponible:', e);
+    }
+  }
+
+  /* ── Alternar cámara trasera / frontal ── */
+  if (btnCambiar) {
+    btnCambiar.addEventListener('click', () => {
+      camaraTrasera = !camaraTrasera;
+      cerrarCamara();
+      setTimeout(abrirCamara, 300);
+    });
+  }
+
+  /* ── Abrir cámara ── */
+  btnAbrir.addEventListener('click', abrirCamara);
+
+  async function abrirCamara() {
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      mostrarError('Tu navegador no permite acceso a la cámara. Ingresa los datos manualmente.');
+      return;
+    }
+
+    wrapper.classList.add('active');
+    loaderEl.classList.add('active');
+    btnAbrir.style.display = 'none';
+    statusEl.textContent = 'Iniciando cámara del celular...';
+
+    const preferredFacing = camaraTrasera ? 'environment' : 'user';
+
+    const constraintsList = [
+      { video: { facingMode: { exact: preferredFacing }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+      { video: { facingMode: preferredFacing } },
+      { video: true },
+      { video: {}, audio: false }
+    ];
+
+    let stream = null;
+
+    for (const constraints of constraintsList) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        break;
+      } catch (err) {
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          mostrarError('Permiso de cámara denegado. Permite el acceso a la cámara en los ajustes del navegador.');
+          cerrarCamara();
+          return;
+        }
+      }
+    }
+
+    if (!stream) {
+      mostrarError('No se encontró cámara disponible. Asegúrate de otorgar permisos.');
+      cerrarCamara();
+      return;
+    }
+
+    streamActivo = stream;
+
+    try {
+      video.srcObject = stream;
+    } catch (_) {
+      video.src = URL.createObjectURL(stream);
+    }
+
+    video.onloadedmetadata = function () {
+      video.play()
+        .then(() => {
+          loaderEl.classList.remove('active');
+          escaneando = true;
+          statusEl.textContent = 'Apunta al código de barras o QR del carnet';
+          animFrame = requestAnimationFrame(procesarFrame);
+        })
+        .catch(err => {
+          mostrarError('Error al reproducir video: ' + (err.message || err));
+          cerrarCamara();
+        });
+    };
+
+    if (video.readyState >= 1) {
+      video.onloadedmetadata();
+    }
+  }
+
+  /* ── Cerrar cámara ── */
+  btnCerrar.addEventListener('click', cerrarCamara);
+
+  function cerrarCamara() {
+    escaneando = false;
+    if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+    if (streamActivo) {
+      streamActivo.getTracks().forEach(t => t.stop());
+      streamActivo = null;
+    }
+    video.srcObject = null;
+    video.src = '';
+    loaderEl.classList.remove('active');
+    wrapper.classList.remove('active');
+    btnAbrir.style.display = '';
+  }
+
+  document.getElementById('modalForm').addEventListener('hidden.bs.modal', cerrarCamara);
+
+  /* ── Detección Multiformato (1D & 2D) ── */
+  function procesarFrame() {
+    if (!escaneando) return;
+
+    if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
+      const ctx = canvas.getContext('2d');
+      canvas.width  = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      /* 1. Detección Nativa BarcodeDetector (Chrome Android / Desktop) */
+      if ('BarcodeDetector' in window) {
+        try {
+          const bd = new BarcodeDetector({
+            formats: ['qr_code', 'code_128', 'code_39', 'pdf417', 'data_matrix', 'ean_13', 'ean_8']
+          });
+          bd.detect(canvas).then(barcodes => {
+            if (barcodes.length > 0 && escaneando) {
+              onCodigoDetectado(barcodes[0].rawValue);
+            }
+          }).catch(() => {});
+        } catch (_) {}
+      }
+
+      /* 2. Detección ZXing (Código de barras 1D: Code 128, Code 39, PDF417) */
+      if (zxingReader && escaneando) {
+        try {
+          const result = zxingReader.decodeFromCanvas(canvas);
+          if (result && result.text && escaneando) {
+            onCodigoDetectado(result.text);
+            return;
+          }
+        } catch (_) {}
+      }
+
+      /* 3. Detección jsQR (Respaldo QR) */
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const qr = jsQR(imageData.data, imageData.width, imageData.height, {
+        inversionAttempts: 'attemptBoth'
+      });
+      if (qr && qr.data && escaneando) {
+        onCodigoDetectado(qr.data);
+        return;
+      }
+    }
+
+    animFrame = requestAnimationFrame(procesarFrame);
+  }
+
+  /* ── Procesamiento del código detectado ── */
+  function onCodigoDetectado(raw) {
+    escaneando = false;
+    if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+    statusEl.textContent = '✓ Código detectado — procesando...';
+
+    const datos = parsearDatosCarnet(raw);
+
+    if (!datos || !datos.numero_doc) {
+      statusEl.textContent = '✗ No se reconoció documento en el código. Reintenta.';
+      setTimeout(() => {
+        if (streamActivo) {
+          escaneando = true;
+          statusEl.textContent = 'Apunta al código de barras o QR del carnet';
+          animFrame = requestAnimationFrame(procesarFrame);
+        }
+      }, 2000);
+      return;
+    }
+
+    llenarFormulario(datos);
+    cerrarCamara();
+  }
+
+  /* ── Parser inteligente de carnet (SENA, Cédula PDF417, 1D Barcode, JSON, CSV) ── */
+  function parsearDatosCarnet(raw) {
+    raw = (raw || '').trim();
+    if (!raw) return null;
+
+    /* Formato 1: JSON */
+    try {
+      const obj = JSON.parse(raw);
+      return normalizarDatos(obj);
+    } catch (_) {}
+
+    /* Formato 2: CSV o valores separados por ; | , */
+    const sep = raw.includes(';') ? ';' : raw.includes('|') ? '|' : (raw.includes(',') ? ',' : null);
+    if (sep) {
+      const partes = raw.split(sep).map(s => s.trim());
+      if (partes.length >= 2) {
+        let numDoc = '', nombres = '', apellidos = '', ficha = '';
+        partes.forEach(p => {
+          const digits = p.replace(/\D/g, '');
+          if (!numDoc && digits.length >= 6 && digits.length <= 11) {
+            numDoc = digits;
+          } else if (!ficha && digits.length >= 5 && digits.length <= 8) {
+            ficha = digits;
+          } else if (!nombres && /^[a-zA-ZáéíóúñÁÉÍÓÚÑ\s]+$/.test(p)) {
+            nombres = p;
+          } else if (!apellidos && /^[a-zA-ZáéíóúñÁÉÍÓÚÑ\s]+$/.test(p)) {
+            apellidos = p;
+          }
+        });
+        if (numDoc) {
+          return normalizarDatos({ nombres, apellidos, numero_doc: numDoc, ficha });
+        }
+      }
+    }
+
+    /* Formato 3: PDF417 Cédula Colombiana o Carnet con números de 6 a 11 dígitos */
+    const matchesDoc = raw.match(/\d{6,11}/g);
+    if (matchesDoc && matchesDoc.length > 0) {
+      for (const candidate of matchesDoc) {
+        const clean = candidate.replace(/^0+/, '');
+        if (clean.length >= 6 && clean.length <= 11) {
+          return normalizarDatos({ numero_doc: clean, tipo_doc: 'CC' });
+        }
+      }
+    }
+
+    /* Formato 4: Código de barras 1D numérico o alfanumérico simple */
+    const soloDigitos = raw.replace(/\D/g, '');
+    if (soloDigitos.length >= 6 && soloDigitos.length <= 11) {
+      return normalizarDatos({ numero_doc: soloDigitos, tipo_doc: 'CC' });
+    }
+
+    return null;
+  }
+
+
+  function toTitleCase(str) {
+    if (!str) return '';
+    return str.toString().toLowerCase().trim().replace(/(?:^|\s|-)\S/g, function(m) {
+      return m.toUpperCase();
+    });
+  }
+
+  function normalizarDatos(obj) {
+    return {
+      nombres:    toTitleCase(obj.nombres    || obj.first_name || obj.nombre   || ''),
+      apellidos:  toTitleCase(obj.apellidos  || obj.last_name  || obj.apellido || ''),
+      tipo_doc:   (obj.tipo_doc   || obj.tipo_documento              || 'CC').toUpperCase().trim(),
+      numero_doc: (obj.numero_doc || obj.numero_documento || obj.cedula || obj.documento || '').replace(/\D/g, '').trim(),
+      ficha:      (obj.ficha      || obj.numero_ficha                || '').replace(/\D/g, '').trim(),
+      programa:   (obj.programa   || obj.programa_formacion          || '').toUpperCase().trim()
+    };
+  }
+
+  /* ── Rellenar formulario de registro ── */
+  function llenarFormulario(datos) {
+    function setVal(id, val) {
+      const el = document.getElementById(id);
+      if (el && val) { el.value = val; el.classList.add('input-verified'); }
+    }
+
+    setVal('id_nombres',          datos.nombres);
+    setVal('id_apellidos',        datos.apellidos);
+    setVal('id_numero_documento', datos.numero_doc);
+    setVal('id_ficha',            datos.ficha);
+
+    /* Tipo de documento */
+    const tipoEl = document.getElementById('id_tipo_documento');
+    if (tipoEl && datos.tipo_doc) {
+      for (const opt of tipoEl.options) {
+        if (opt.value === datos.tipo_doc) { opt.selected = true; break; }
+      }
+      tipoEl.classList.add('input-verified');
+    }
+
+    /* Programa de formación */
+    const progEl = document.getElementById('id_programa_formacion');
+    if (progEl && datos.programa) {
+      for (const opt of progEl.options) {
+        if (opt.value === datos.programa) { opt.selected = true; break; }
+      }
+    }
+
+    /* Badge de verificación */
+    const nombreCompleto = [datos.nombres, datos.apellidos].filter(Boolean).join(' ') || 'Aprendiz SENA';
+    badgeNombre.textContent = nombreCompleto;
+    badgeFicha.textContent  = datos.ficha ? 'Ficha ' + datos.ficha : 'Carnet escaneado correctamente';
+    badgeEl.classList.add('show');
+
+    document.getElementById('registerForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ── Mostrar error ── */
+  function mostrarError(msg) {
+    const alertEl = document.getElementById('registerAlert');
+    if (alertEl) {
+      alertEl.className = 'alert alert-danger mt-2 text-danger fw-bold border-danger';
+      alertEl.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>' + msg;
+      alertEl.classList.remove('d-none');
+      setTimeout(() => alertEl.classList.add('d-none'), 8000);
+    }
+  }
+
+})();
+
+
+/* Abrir modal si viene ?login=1 */
+document.addEventListener('DOMContentLoaded', function () {
+  const countdown = document.querySelector('[data-countdown]');
+  if (countdown) {
+    const target = new Date(countdown.dataset.countdown).getTime();
+    const fields = {
+      days: countdown.querySelector('[data-unit="days"]'),
+      hours: countdown.querySelector('[data-unit="hours"]'),
+      minutes: countdown.querySelector('[data-unit="minutes"]'),
+      seconds: countdown.querySelector('[data-unit="seconds"]')
+    };
+    const pad = value => String(value).padStart(2, '0');
+    const updateCountdown = () => {
+      const remaining = target - Date.now();
+      if (remaining <= 0) {
+        countdown.setAttribute('aria-label', 'El evento está comenzando');
+        Object.values(fields).forEach(field => { if (field) field.textContent = '00'; });
+        return;
+      }
+      const seconds = Math.floor(remaining / 1000);
+      if (fields.days) fields.days.textContent = pad(Math.floor(seconds / 86400));
+      if (fields.hours) fields.hours.textContent = pad(Math.floor((seconds % 86400) / 3600));
+      if (fields.minutes) fields.minutes.textContent = pad(Math.floor((seconds % 3600) / 60));
+      if (fields.seconds) fields.seconds.textContent = pad(seconds % 60);
+    };
+    updateCountdown();
+    window.setInterval(updateCountdown, 1000);
+  }
+
+  if (new URLSearchParams(window.location.search).get('login') === '1') {
+    new bootstrap.Modal(document.getElementById('modalForm')).show();
+  }
+
+  /* ── Intersection Observer para animaciones de entrada ── */
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.fade-in-up').forEach(el => observer.observe(el));
+});
+</script>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   DESBLOQUEO URGENTE DE CUENTA
+═══════════════════════════════════════════════════ */
+(function() {
+  const formDesbloqueo = document.getElementById('formDesbloqueoUrgente');
+  if (!formDesbloqueo) return;
+
+  formDesbloqueo.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const alertEl = document.getElementById('alertDesbloqueo');
+    const formData = new FormData(this);
+
+    if (alertEl) {
+      alertEl.className = 'alert alert-info';
+      alertEl.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Verificando datos...';
+      alertEl.classList.remove('d-none');
+    }
+
+    fetch('/desbloquear/', {
+      method: 'POST',
+      body: formData,
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    
+    .then(r => r.json())
+    .then(data => {
+      if (alertEl) {
+        if (data.status === 'success') {
+          alertEl.className = 'alert alert-success';
+          alertEl.innerHTML = '<i class="fas fa-check-circle me-2"></i>' + data.message;
+          setTimeout(() => {
+            bootstrap.Modal.getInstance(document.getElementById('modalDesbloqueoUrgente'))?.hide();
+            document.getElementById('modalForm') && new bootstrap.Modal(document.getElementById('modalForm')).show();
+          }, 2000);
+        } else {
+          alertEl.className = 'alert alert-danger';
+          alertEl.innerHTML = '<i class="fas fa-times-circle me-2"></i>' + data.message;
+        }
+      }
+    })
+    .catch(() => {
+      if (alertEl) {
+        alertEl.className = 'alert alert-danger';
+        alertEl.textContent = 'Error de conexión. Intenta de nuevo.';
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}
